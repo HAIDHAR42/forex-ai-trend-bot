@@ -1,7 +1,7 @@
 
 {
   "starting_balance_usd": 10000.0,
-  "symbols": ["XAUUSD", "EURUSD"],
+  "symbols": ["BTCUSD"],
   "trend_timeframe": "H1",
   "entry_timeframe": "M15",
   "ema_fast": 50,
