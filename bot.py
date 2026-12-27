@@ -1,10 +1,13 @@
 
 import json
 import os
+import requests
 from datetime import datetime, timezone
 
 CONFIG_FILE = "config.json"
 DATA_FILE = "paper_data.json"
+
+API_URL = "https://api.twelvedata.com/time_series"
 
 
 def load_config():
@@ -15,14 +18,18 @@ def load_config():
 def load_data(config):
     if os.path.exists(DATA_FILE):
         with open(DATA_FILE, "r") as file:
-            return json.load(file)
+            data = json.load(file)
+    else:
+        data = {
+            "balance": config["starting_balance_usd"],
+            "positions": [],
+            "trades": [],
+            "last_update": None
+        }
 
-    return {
-        "balance": config["starting_balance_usd"],
-        "positions": [],
-        "trades": [],
-        "last_update": None
-    }
+    data.setdefault("positions", [])
+    data.setdefault("trades", [])
+    return data
 
 
 def save_data(data):
@@ -34,70 +41,391 @@ def save_data(data):
         json.dump(data, file, indent=4)
 
 
-def analyze_trend(closes, config):
-    fast = config["ema_fast"]
-    slow = config["ema_slow"]
+def format_symbol(symbol):
+    if "/" in symbol:
+        return symbol
 
-    if len(closes) < slow + 5:
+    return symbol[:-3] + "/" + symbol[-3:]
+
+
+def fetch_candles(symbol, interval, api_key):
+    params = {
+        "symbol": format_symbol(symbol),
+        "interval": interval,
+        "outputsize": 250,
+        "timezone": "UTC",
+        "apikey": api_key
+    }
+
+    response = requests.get(
+        API_URL,
+        params=params,
+        timeout=30
+    )
+
+    response.raise_for_status()
+    result = response.json()
+
+    if "values" not in result:
+        raise ValueError(
+            result.get("message", "No market data returned")
+        )
+
+    candles = []
+
+    for item in reversed(result["values"]):
+        candles.append({
+            "datetime": item["datetime"],
+            "open": float(item["open"]),
+            "high": float(item["high"]),
+            "low": float(item["low"]),
+            "close": float(item["close"])
+        })
+
+    return candles
+
+
+def calculate_ema(values, period):
+    if len(values) < period:
+        return None
+
+    multiplier = 2 / (period + 1)
+
+    result = sum(values[:period]) / period
+
+    for value in values[period:]:
+        result = (
+            value * multiplier
+            + result * (1 - multiplier)
+        )
+
+    return result
+
+
+def calculate_rsi(values, period=14):
+    if len(values) < period + 1:
+        return None
+
+    changes = [
+        values[i] - values[i - 1]
+        for i in range(1, len(values))
+    ]
+
+    gains = [max(change, 0) for change in changes]
+    losses = [max(-change, 0) for change in changes]
+
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+
+    for i in range(period, len(gains)):
+        avg_gain = (
+            avg_gain * (period - 1) + gains[i]
+        ) / period
+
+        avg_loss = (
+            avg_loss * (period - 1) + losses[i]
+        ) / period
+
+    if avg_loss == 0:
+        return 100.0
+
+    rs = avg_gain / avg_loss
+
+    return 100 - (100 / (1 + rs))
+
+
+def calculate_atr(candles, period=14):
+    if len(candles) < period + 1:
+        return None
+
+    true_ranges = []
+
+    for i in range(1, len(candles)):
+        current = candles[i]
+        previous = candles[i - 1]
+
+        tr = max(
+            current["high"] - current["low"],
+            abs(current["high"] - previous["close"]),
+            abs(current["low"] - previous["close"])
+        )
+
+        true_ranges.append(tr)
+
+    atr = sum(true_ranges[:period]) / period
+
+    for value in true_ranges[period:]:
+        atr = (
+            atr * (period - 1) + value
+        ) / period
+
+    return atr
+
+
+def analyze_trend(candles, config):
+    closes = [candle["close"] for candle in candles]
+
+    fast = calculate_ema(closes, config["ema_fast"])
+    slow = calculate_ema(closes, config["ema_slow"])
+
+    if fast is None or slow is None:
         return "INSUFFICIENT_DATA"
 
-    def ema(values, period):
-        multiplier = 2 / (period + 1)
-        result = sum(values[:period]) / period
-
-        for price in values[period:]:
-            result = (
-                price * multiplier
-                + result * (1 - multiplier)
-            )
-
-        return result
-
-    fast_ema = ema(closes, fast)
-    slow_ema = ema(closes, slow)
-
-    if fast_ema > slow_ema:
+    if fast > slow:
         return "BULLISH"
 
-    if fast_ema < slow_ema:
+    if fast < slow:
         return "BEARISH"
 
     return "SIDEWAYS"
 
 
-def analyze_signal(closes, config):
-    trend = analyze_trend(closes, config)
+def analyze_market(symbol, config, api_key):
+    h1 = fetch_candles(
+        symbol, "1h", api_key
+    )
 
-    if trend == "INSUFFICIENT_DATA":
-        return {
-            "trend": trend,
-            "signal": "HOLD"
-        }
+    m15 = fetch_candles(
+        symbol, "15min", api_key
+    )
 
-    if trend == "BULLISH":
-        signal = "BUY"
-    elif trend == "BEARISH":
-        signal = "SELL"
+    h1_trend = analyze_trend(h1, config)
+    m15_trend = analyze_trend(m15, config)
+
+    closes = [candle["close"] for candle in m15]
+
+    rsi = calculate_rsi(
+        closes, config["rsi_period"]
+    )
+
+    atr = calculate_atr(m15, 14)
+
+    price = closes[-1]
+
+    if rsi is None or atr is None:
+        signal = "HOLD"
+
+    elif h1_trend == "BULLISH" and m15_trend == "BULLISH":
+        if rsi >= config["minimum_rsi_buy"]:
+            signal = "BUY"
+        else:
+            signal = "HOLD"
+
+    elif h1_trend == "BEARISH" and m15_trend == "BEARISH":
+        if rsi <= config["maximum_rsi_sell"]:
+            signal = "SELL"
+        else:
+            signal = "HOLD"
+
     else:
         signal = "HOLD"
 
     return {
-        "trend": trend,
+        "symbol": symbol,
+        "price": price,
+        "h1_trend": h1_trend,
+        "m15_trend": m15_trend,
+        "rsi": rsi,
+        "atr": atr,
         "signal": signal
     }
 
 
-def main():
+def close_position(data, position, price, reason):
+    direction = position["direction"]
+
+    pnl = (
+        (price - position["entry_price"])
+        * position["quantity"]
+        * direction
+    )
+
+    data["balance"] += pnl
+
+    data["trades"].append({
+        "symbol": position["symbol"],
+        "action": "SELL" if direction == 1 else "BUY",
+        "entry_price": position["entry_price"],
+        "exit_price": price,
+        "quantity": position["quantity"],
+        "profit": round(pnl, 4),
+        "reason": reason,
+        "time": datetime.now(timezone.utc).isoformat()
+    })
+
+    data["positions"].remove(position)
+
+    print(
+        "POSITION CLOSED:",
+        position["symbol"],
+        reason,
+        "P/L:",
+        round(pnl, 2)
+    )
+
+
+def manage_positions(data, market_results):
+    prices = {
+        item["symbol"]: item["price"]
+        for item in market_results
+    }
+
+    for position in data["positions"][:]:
+        symbol = position["symbol"]
+
+        if symbol not in prices:
+            continue
+
+        price = prices[symbol]
+        direction = position["direction"]
+
+        if direction == 1:
+            if price <= position["stop_loss"]:
+                close_position(
+                    data, position,
+                    position["stop_loss"], "STOP LOSS"
+                )
+
+            elif price >= position["take_profit"]:
+                close_position(
+                    data, position,
+                    position["take_profit"], "TAKE PROFIT"
+                )
+
+        else:
+            if price >= position["stop_loss"]:
+                close_position(
+                    data, position,
+                    position["stop_loss"], "STOP LOSS"
+                )
+
+            elif price <= position["take_profit"]:
+                close_position(
+                    data, position,
+                    position["take_profit"], "TAKE PROFIT"
+                )
+
+
+def open_position(data, result, config):
+    if not config.get("paper_trading_only", False):
+        raise RuntimeError("Real trading is disabled by this bot.")
+
+    symbol = result["symbol"]
+
+    if any(
+        p["symbol"] == symbol
+        for p in data["positions"]
+    ):
+        return
+
+    if len(data["positions"]) >= config["max_open_positions"]:
+        return
+
+    signal = result["signal"]
+
+    if signal not in ("BUY", "SELL"):
+        return
+
+    price = result["price"]
+    atr = result["atr"]
+
+    if price <= 0 or atr <= 0:
+        return
+
+    direction = 1 if signal == "BUY" else -1
+
+    sl_distance = (
+        atr * config["stop_loss_atr_multiplier"]
+    )
+
+    tp_distance = (
+        atr * config["take_profit_atr_multiplier"]
+    )
+
+    risk_amount = (
+        data["balance"]
+        * config["risk_per_trade_pct"] / 100
+    )
+
+    quantity = risk_amount / sl_distance
+
+    if direction == 1:
+        stop_loss = price - sl_distance
+        take_profit = price + tp_distance
+    else:
+        stop_loss = price + sl_distance
+        take_profit = price - tp_distance
+
+    data["positions"].append({
+        "symbol": symbol,
+        "direction": direction,
+        "entry_price": price,
+        "quantity": quantity,
+        "stop_loss": stop_loss,
+        "take_profit": take_profit,
+        "time": datetime.now(timezone.utc).isoformat()
+    })
+
+    data["trades"].append({
+        "symbol": symbol,
+        "action": signal,
+        "entry_price": price,
+        "quantity": quantity,
+        "time": datetime.now(timezone.utc).isoformat(),
+        "type": "PAPER"
+    })
+
+    print("PAPER TRADE OPENED:", symbol, signal)
+
+
+def run_cycle():
     config = load_config()
     data = load_data(config)
 
+    api_key = os.getenv("TWELVE_DATA_API_KEY")
+
+    if not api_key:
+        raise RuntimeError(
+            "TWELVE_DATA_API_KEY is missing"
+        )
+
     print("FOREX AI TREND BOT")
-    print("Mode: PAPER TRADING ONLY")
-    print("Markets:", config["symbols"])
-    print("Balance:", data["balance"])
+    print("MODE: PAPER TRADING ONLY")
+    print("BALANCE:", data["balance"])
+
+    results = []
+
+    for symbol in config["symbols"]:
+        try:
+            result = analyze_market(
+                symbol, config, api_key
+            )
+
+            results.append(result)
+
+            print(
+                symbol,
+                "| H1:", result["h1_trend"],
+                "| M15:", result["m15_trend"],
+                "| RSI:", round(result["rsi"], 2),
+                "| SIGNAL:", result["signal"]
+            )
+
+        except (requests.RequestException, ValueError, KeyError) as error:
+            print("DATA ERROR:", symbol, str(error))
+
+    manage_positions(data, results)
+
+    for result in results:
+        open_position(data, result, config)
 
     save_data(data)
 
+    print("OPEN POSITIONS:", len(data["positions"]))
+    print("FINAL BALANCE:", round(data["balance"], 2))
+    print("CYCLE COMPLETED")
+
 
 if __name__ == "__main__":
-    main()
+    run_cycle()
+    
