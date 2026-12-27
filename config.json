@@ -1,0 +1,17 @@
+
+{
+  "starting_balance_usd": 10000.0,
+  "symbols": ["XAUUSD", "EURUSD"],
+  "trend_timeframe": "H1",
+  "entry_timeframe": "M15",
+  "ema_fast": 50,
+  "ema_slow": 200,
+  "rsi_period": 14,
+  "minimum_rsi_buy": 50,
+  "maximum_rsi_sell": 50,
+  "risk_per_trade_pct": 0.5,
+  "max_open_positions": 2,
+  "stop_loss_atr_multiplier": 1.5,
+  "take_profit_atr_multiplier": 3.0,
+  "paper_trading_only": true
+}
