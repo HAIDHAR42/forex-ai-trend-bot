@@ -4,7 +4,7 @@ name: Forex AI Trend Bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/45 * * * *"
 
 permissions:
   contents: write
