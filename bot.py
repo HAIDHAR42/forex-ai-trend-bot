@@ -7,10 +7,8 @@ from datetime import datetime, timezone
 
 CONFIG_FILE = "config.json"
 DATA_FILE = "paper_data.json"
-
 API_URL = "https://api.twelvedata.com/time_series"
 
-# API RATE LIMIT PROTECTION
 REQUEST_INTERVAL = 8.2
 MAX_RETRIES = 2
 last_api_request_time = 0.0
@@ -32,7 +30,6 @@ def add_activity(data, message, category="INFO"):
 
 def wait_for_api_slot():
     global last_api_request_time
-
     elapsed = time.monotonic() - last_api_request_time
     remaining = REQUEST_INTERVAL - elapsed
 
@@ -71,15 +68,17 @@ def load_data(config):
 
 def save_data(data):
     data["last_update"] = now()
+    temp_file = DATA_FILE + ".tmp"
 
-    with open(DATA_FILE, "w") as file:
+    with open(temp_file, "w") as file:
         json.dump(data, file, indent=4)
+
+    os.replace(temp_file, DATA_FILE)
 
 
 def format_symbol(symbol):
     if "/" in symbol:
         return symbol
-
     return symbol[:-3] + "/" + symbol[-3:]
 
 
@@ -95,38 +94,41 @@ def fetch_candles(symbol, interval, api_key):
     for attempt in range(MAX_RETRIES + 1):
         wait_for_api_slot()
 
-        response = requests.get(
-            API_URL,
-            params=params,
-            timeout=30
-        )
+        try:
+            response = requests.get(
+                API_URL, params=params, timeout=30
+            )
 
-        if response.status_code == 429:
-            if attempt < MAX_RETRIES:
-                delay = 20 * (attempt + 1)
-                print("API RATE LIMIT:", symbol, "Waiting", delay)
-                time.sleep(delay)
-                continue
+            if response.status_code == 429:
+                if attempt < MAX_RETRIES:
+                    time.sleep(20 * (attempt + 1))
+                    continue
+                response.raise_for_status()
 
             response.raise_for_status()
+            result = response.json()
 
-        response.raise_for_status()
-        result = response.json()
+        except requests.RequestException:
+            if attempt == MAX_RETRIES:
+                raise
+            time.sleep(5 * (attempt + 1))
+            continue
 
         if (
             isinstance(result, dict)
             and str(result.get("code")) == "429"
         ):
             if attempt < MAX_RETRIES:
-                delay = 20 * (attempt + 1)
-                print("API RATE LIMIT:", symbol, "Waiting", delay)
-                time.sleep(delay)
+                time.sleep(20 * (attempt + 1))
                 continue
 
-        if "values" not in result:
-            raise ValueError(
+        if not isinstance(result, dict) or "values" not in result:
+            message = (
                 result.get("message", "No market data returned")
+                if isinstance(result, dict)
+                else "Invalid API response"
             )
+            raise ValueError(message)
 
         candles = []
 
@@ -138,6 +140,9 @@ def fetch_candles(symbol, interval, api_key):
                 "low": float(item["low"]),
                 "close": float(item["close"])
             })
+
+        if not candles:
+            raise ValueError("Empty candle data: " + symbol)
 
         return candles
 
@@ -179,7 +184,6 @@ def calculate_rsi(values, period=14):
         avg_gain = (
             avg_gain * (period - 1) + gains[i]
         ) / period
-
         avg_loss = (
             avg_loss * (period - 1) + losses[i]
         ) / period
@@ -195,23 +199,21 @@ def calculate_atr(candles, period=14):
     if len(candles) < period + 1:
         return None
 
-    true_ranges = []
+    ranges = []
 
     for i in range(1, len(candles)):
         current = candles[i]
         previous = candles[i - 1]
 
-        tr = max(
+        ranges.append(max(
             current["high"] - current["low"],
             abs(current["high"] - previous["close"]),
             abs(current["low"] - previous["close"])
-        )
+        ))
 
-        true_ranges.append(tr)
+    atr = sum(ranges[:period]) / period
 
-    atr = sum(true_ranges[:period]) / period
-
-    for value in true_ranges[period:]:
+    for value in ranges[period:]:
         atr = (
             atr * (period - 1) + value
         ) / period
@@ -220,7 +222,7 @@ def calculate_atr(candles, period=14):
 
 
 def analyze_trend(candles, config):
-    closes = [candle["close"] for candle in candles]
+    closes = [c["close"] for c in candles]
 
     fast = calculate_ema(closes, config["ema_fast"])
     slow = calculate_ema(closes, config["ema_slow"])
@@ -230,7 +232,6 @@ def analyze_trend(candles, config):
 
     if fast > slow:
         return "BULLISH"
-
     if fast < slow:
         return "BEARISH"
 
@@ -244,34 +245,27 @@ def analyze_market(symbol, config, api_key):
     h1_trend = analyze_trend(h1, config)
     m15_trend = analyze_trend(m15, config)
 
-    closes = [candle["close"] for candle in m15]
-
-    rsi = calculate_rsi(
-        closes, config["rsi_period"]
-    )
-
+    closes = [c["close"] for c in m15]
+    rsi = calculate_rsi(closes, config["rsi_period"])
     atr = calculate_atr(m15, 14)
     price = closes[-1]
 
-    if rsi is None or atr is None:
-        signal = "HOLD"
+    signal = "HOLD"
 
-    elif (
-        h1_trend == "BULLISH"
-        and m15_trend == "BULLISH"
-        and rsi >= config["minimum_rsi_buy"]
-    ):
-        signal = "BUY"
+    if rsi is not None and atr is not None:
+        if (
+            h1_trend == "BULLISH"
+            and m15_trend == "BULLISH"
+            and rsi >= config["minimum_rsi_buy"]
+        ):
+            signal = "BUY"
 
-    elif (
-        h1_trend == "BEARISH"
-        and m15_trend == "BEARISH"
-        and rsi <= config["maximum_rsi_sell"]
-    ):
-        signal = "SELL"
-
-    else:
-        signal = "HOLD"
+        elif (
+            h1_trend == "BEARISH"
+            and m15_trend == "BEARISH"
+            and rsi <= config["maximum_rsi_sell"]
+        ):
+            signal = "SELL"
 
     return {
         "symbol": symbol,
@@ -286,19 +280,32 @@ def analyze_market(symbol, config, api_key):
 
 
 def quote_to_usd(symbol, pnl, market_prices):
-    """
-    Converts quote-currency P/L into USD.
-    Supports the configured USD-quoted pairs and USDXXX pairs.
-    """
     if symbol.endswith("USD"):
         return pnl
 
     if symbol.startswith("USD"):
-        conversion_price = market_prices.get(symbol)
+        conversion = market_prices.get(symbol)
 
-        if conversion_price and conversion_price > 0:
-            return pnl / conversion_price
+        if conversion and conversion > 0:
+            return pnl / conversion
 
+    return None
+
+
+def calculate_quantity(symbol, risk_usd, sl_distance, price):
+    if sl_distance <= 0 or price <= 0:
+        return None
+
+    # USD-quoted pairs and generic USD-priced instruments.
+    if symbol.endswith("USD"):
+        return risk_usd / sl_distance
+
+    # USDJPY, USDCHF and other USD-base pairs.
+    # Quote-currency P/L is converted back into USD.
+    if symbol.startswith("USD"):
+        return (risk_usd * price) / sl_distance
+
+    # Unsupported currency conversion.
     return None
 
 
@@ -312,16 +319,13 @@ def close_position(data, position, price, reason, market_prices):
     )
 
     pnl_usd = quote_to_usd(
-        position["symbol"],
-        raw_pnl,
-        market_prices
+        position["symbol"], raw_pnl, market_prices
     )
 
     if pnl_usd is None:
         add_activity(
             data,
-            "Could not safely convert P/L to USD for "
-            + position["symbol"],
+            "P/L conversion unavailable: " + position["symbol"],
             "WARNING"
         )
         return
@@ -344,17 +348,9 @@ def close_position(data, position, price, reason, market_prices):
 
     add_activity(
         data,
-        position["symbol"] + " position closed: "
-        + reason + ", P/L $" + str(round(pnl_usd, 2)),
+        position["symbol"] + " closed: "
+        + reason + " | P/L $" + str(round(pnl_usd, 2)),
         "TRADE"
-    )
-
-    print(
-        "POSITION CLOSED:",
-        position["symbol"],
-        reason,
-        "USD P/L:",
-        round(pnl_usd, 2)
     )
 
 
@@ -376,46 +372,35 @@ def manage_positions(data, market_results):
         if direction == 1:
             if price <= position["stop_loss"]:
                 close_position(
-                    data, position,
-                    position["stop_loss"],
+                    data, position, position["stop_loss"],
                     "STOP LOSS", prices
                 )
-
             elif price >= position["take_profit"]:
                 close_position(
-                    data, position,
-                    position["take_profit"],
+                    data, position, position["take_profit"],
                     "TAKE PROFIT", prices
                 )
 
         else:
             if price >= position["stop_loss"]:
                 close_position(
-                    data, position,
-                    position["stop_loss"],
+                    data, position, position["stop_loss"],
                     "STOP LOSS", prices
                 )
-
             elif price <= position["take_profit"]:
                 close_position(
-                    data, position,
-                    position["take_profit"],
+                    data, position, position["take_profit"],
                     "TAKE PROFIT", prices
                 )
 
 
 def open_position(data, result, config):
-    if not config.get("paper_trading_only", False):
-        raise RuntimeError(
-            "Real trading is disabled by this bot."
-        )
+    if config.get("paper_trading_only") is not True:
+        raise RuntimeError("PAPER TRADING ONLY safety check failed")
 
     symbol = result["symbol"]
 
-    if any(
-        p["symbol"] == symbol
-        for p in data["positions"]
-    ):
+    if any(p["symbol"] == symbol for p in data["positions"]):
         return
 
     if len(data["positions"]) >= config["max_open_positions"]:
@@ -437,7 +422,6 @@ def open_position(data, result, config):
     sl_distance = (
         atr * config["stop_loss_atr_multiplier"]
     )
-
     tp_distance = (
         atr * config["take_profit_atr_multiplier"]
     )
@@ -447,7 +431,17 @@ def open_position(data, result, config):
         * config["risk_per_trade_pct"] / 100
     )
 
-    quantity = risk_amount / sl_distance
+    quantity = calculate_quantity(
+        symbol, risk_amount, sl_distance, price
+    )
+
+    if quantity is None or quantity <= 0:
+        add_activity(
+            data,
+            "Trade skipped: unsupported sizing for " + symbol,
+            "WARNING"
+        )
+        return
 
     if direction == 1:
         stop_loss = price - sl_distance
@@ -461,6 +455,7 @@ def open_position(data, result, config):
         "direction": direction,
         "entry_price": price,
         "quantity": quantity,
+        "risk_amount_usd": round(risk_amount, 2),
         "stop_loss": stop_loss,
         "take_profit": take_profit,
         "current_price": price,
@@ -474,6 +469,7 @@ def open_position(data, result, config):
         "action": signal,
         "entry_price": price,
         "quantity": quantity,
+        "risk_amount_usd": round(risk_amount, 2),
         "time": now(),
         "type": "PAPER"
     })
@@ -491,7 +487,7 @@ def update_market_data(data, results):
     data["markets"] = []
 
     for result in results:
-        market = {
+        data["markets"].append({
             "symbol": result["symbol"],
             "price": result["price"],
             "h1_trend": result["h1_trend"],
@@ -501,9 +497,7 @@ def update_market_data(data, results):
             "signal": result["signal"],
             "candles": result["candles"],
             "updated_at": now()
-        }
-
-        data["markets"].append(market)
+        })
 
         add_activity(
             data,
@@ -536,9 +530,7 @@ def update_floating_pnl(data, results):
             * position["direction"]
         )
 
-        pnl_usd = quote_to_usd(
-            symbol, raw_pnl, prices
-        )
+        pnl_usd = quote_to_usd(symbol, raw_pnl, prices)
 
         if pnl_usd is None:
             position["floating_pnl"] = None
@@ -550,18 +542,16 @@ def update_floating_pnl(data, results):
 
 def record_equity(data):
     floating = sum(
-        position.get("floating_pnl") or 0
-        for position in data["positions"]
+        p.get("floating_pnl") or 0
+        for p in data["positions"]
     )
-
-    equity = data["balance"] + floating
 
     data.setdefault("equity_history", [])
     data["equity_history"].append({
         "time": now(),
         "balance": round(data["balance"], 2),
         "floating_pnl": round(floating, 2),
-        "equity": round(equity, 2)
+        "equity": round(data["balance"] + floating, 2)
     })
 
     data["equity_history"] = data["equity_history"][-500:]
@@ -577,16 +567,19 @@ def daily_loss_limit_reached(data, config):
 
         try:
             trade_time = datetime.fromisoformat(
-                trade["time"]
+                trade["time"].replace("Z", "+00:00")
             )
 
             if trade_time.date() == today:
                 daily_profit += float(trade["profit"])
 
-        except (ValueError, KeyError):
+        except (ValueError, TypeError, KeyError):
             continue
 
     daily_start_balance = data["balance"] - daily_profit
+
+    if daily_start_balance <= 0:
+        return True
 
     loss_limit = (
         daily_start_balance
@@ -599,8 +592,6 @@ def daily_loss_limit_reached(data, config):
             "Daily loss limit reached. New trades disabled.",
             "WARNING"
         )
-        print("DAILY LOSS LIMIT REACHED!")
-        print("NEW TRADES DISABLED")
         return True
 
     return False
@@ -610,20 +601,18 @@ def run_cycle():
     config = load_config()
     data = load_data(config)
 
-    if not config.get("paper_trading_only", False):
+    if config.get("paper_trading_only") is not True:
         raise RuntimeError(
-            "Safety check failed: paper_trading_only must be true."
+            "Safety check failed: paper_trading_only must be true"
         )
 
     api_key = os.getenv("TWELVE_DATA_API_KEY")
 
     if not api_key:
-        raise RuntimeError(
-            "TWELVE_DATA_API_KEY is missing"
-        )
+        raise RuntimeError("TWELVE_DATA_API_KEY is missing")
 
     print("FOREX AI TREND BOT")
-    print("VERSION: 2.0")
+    print("VERSION: 2.1")
     print("MODE: PAPER TRADING ONLY")
     print("BALANCE:", data["balance"])
 
@@ -633,34 +622,24 @@ def run_cycle():
 
     for symbol in config["symbols"]:
         try:
-            result = analyze_market(
-                symbol, config, api_key
-            )
-
+            result = analyze_market(symbol, config, api_key)
             results.append(result)
-
-            rsi_text = (
-                round(result["rsi"], 2)
-                if result["rsi"] is not None
-                else "N/A"
-            )
 
             print(
                 symbol,
                 "| H1:", result["h1_trend"],
                 "| M15:", result["m15_trend"],
-                "| RSI:", rsi_text,
+                "| RSI:", result["rsi"],
                 "| SIGNAL:", result["signal"]
             )
 
         except (
             requests.RequestException,
             ValueError,
-            KeyError
+            KeyError,
+            TypeError
         ) as error:
-
             print("DATA ERROR:", symbol, str(error))
-
             add_activity(
                 data,
                 symbol + " data error: " + str(error),
@@ -668,7 +647,6 @@ def run_cycle():
             )
 
     update_market_data(data, results)
-
     manage_positions(data, results)
 
     if daily_loss_limit_reached(data, config):
@@ -679,7 +657,6 @@ def run_cycle():
 
     update_floating_pnl(data, results)
     record_equity(data)
-
     save_data(data)
 
     print("MARKETS ANALYZED:", len(results))
