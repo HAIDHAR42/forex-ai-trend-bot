@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forex AI Trading Terminal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1b;color:#eaf2ff;font-family:Arial,sans-serif;padding:17px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.logo{font-size:22px;font-weight:800;color:#43e6b5}
+.sub{font-size:12px;color:#91a4bf;margin-top:6px}
+.status{color:#43e6b5;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#43e6b5;margin-right:6px;animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.25;box-shadow:0 0 15px #43e6b5}}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.card,.panel{background:linear-gradient(145deg,#15253b,#0e192b);border:1px solid #263b56;border-radius:15px;padding:16px;box-shadow:0 8px 25px #0003}
+.card{animation:appear .6s ease both}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.card p{font-size:11px;color:#91a4bf;margin:0 0 12px}
+.card h2{font-size:23px;margin:0}
+.green{color:#43e6b5}.red{color:#ff657e}
+.section{font-size:15px;color:#43e6b5;margin:27px 0 12px}
+.panel{overflow-x:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;min-width:500px}
+th,td{text-align:left;padding:13px 9px;border-bottom:1px solid #263b56;font-size:12px}
+th{color:#91a4bf}
+tr:last-child td{border:0}
+.scanner{display:flex;align-items:center;gap:13px}
+.brain{font-size:34px;animation:float 2s infinite ease-in-out}
+@keyframes float{50%{transform:translateY(-7px)}}
+.scanline{height:5px;background:#253a52;border-radius:10px;overflow:hidden;margin-top:15px}
+.scanline div{height:100%;width:65%;background:#43e6b5;animation:scan 2s infinite alternate}
+@keyframes scan{to{width:95%}}
+.chart{height:145px;display:flex;align-items:flex-end;gap:5px;padding:15px 5px}
+.bar{flex:1;min-width:5px;border-radius:4px 4px 0 0;background:#43e6b5;opacity:.8;animation:grow 1.5s ease}
+@keyframes grow{from{height:5px}}
+button{border:0;background:#43e6b5;color:#07131e;padding:12px 17px;border-radius:8px;font-weight:bold}
+footer{text-align:center;color:#7186a4;font-size:11px;margin:28px 0}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}body{padding:28px;max-width:1200px;margin:auto}}
+</style>
+</head>
+<body>
+
+<header>
+<div>
+<div class="logo">⚡ FOREX AI</div>
+<div class="sub">INTELLIGENT TRADING TERMINAL V2.0</div>
+</div>
+<div class="status"><span class="dot"></span>PAPER MODE ACTIVE</div>
+</header>
+
+<div class="section">ACCOUNT PERFORMANCE</div>
+<div class="grid">
+<div class="card"><p>ACCOUNT BALANCE</p><h2 id="balance">$10,000.00</h2></div>
+<div class="card"><p>TOTAL PROFIT / LOSS</p><h2 id="pnl" class="green">--</h2></div>
+<div class="card"><p>OPEN POSITIONS</p><h2 id="open">0</h2></div>
+<div class="card"><p>CLOSED TRADES</p><h2 id="closed">0</h2></div>
+<div class="card"><p>WINNING TRADES</p><h2 id="wins" class="green">0</h2></div>
+<div class="card"><p>WIN RATE</p><h2 id="rate">--</h2></div>
+</div>
+
+<div class="section">AI MARKET INTELLIGENCE</div>
+<div class="panel">
+<div class="scanner">
+<div class="brain">🧠</div>
+<div>
+<strong>AI MARKET SCANNER</strong>
+<div class="sub" id="scanner">Waiting for market data...</div>
+</div>
+</div>
+<div class="scanline"><div></div></div>
+</div>
+
+<div class="section">MARKET WATCH</div>
+<div class="panel">
+<table>
+<thead><tr><th>MARKET</th><th>SIGNAL</th><th>STATUS</th></tr></thead>
+<tbody id="markets">
+<tr><td>BTCUSD</td><td>--</td><td>Waiting</td></tr>
+<tr><td>XAUUSD</td><td>--</td><td>Waiting</td></tr>
+<tr><td>EURUSD</td><td>--</td><td>Waiting</td></tr>
+<tr><td>GBPUSD</td><td>--</td><td>Waiting</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">ACCOUNT EQUITY</div>
+<div class="panel">
+<div class="sub">Equity history will appear when historical data is available.</div>
+<div class="chart" id="chart">
+<div class="sub">No chart data yet</div>
+</div>
+</div>
+
+<div class="section">OPEN POSITIONS</div>
+<div class="panel">
+<table>
+<thead><tr><th>MARKET</th><th>TYPE</th><th>ENTRY</th><th>STOP LOSS</th><th>TAKE PROFIT</th></tr></thead>
+<tbody id="positions"><tr><td colspan="5">No open positions</td></tr></tbody>
+</table>
+</div>
+
+<div class="section">TRADE HISTORY</div>
+<div class="panel">
+<table>
+<thead><tr><th>MARKET</th><th>TYPE</th><th>ENTRY</th><th>EXIT</th><th>PROFIT / LOSS</th></tr></thead>
+<tbody id="history"><tr><td colspan="5">No trades loaded</td></tr></tbody>
+</table>
+</div>
+
+<div class="panel">
+<div class="sub">LAST DATA UPDATE</div>
+<strong id="updated">Waiting...</strong>
+<br><br>
+<button onclick="loadData()">↻ REFRESH DATA</button>
+<p class="sub" id="message">Connecting to bot data...</p>
+</div>
+
+<footer>FOREX AI TREND BOT · V2.0 · PAPER TRADING ONLY</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const num=(v)=>Number.isFinite(Number(v))?Number(v):null;
+const money=v=>num(v)===null?"--":"$"+Number(v).toFixed(2);
+const pick=(o,keys)=>{for(const k of keys)if(o?.[k]!==undefined&&o[k]!==null)return o[k];return null};
+
+async function loadData(){
+try{
+const r=await fetch("./paper_data.json?t="+Date.now(),{cache:"no-store"});
+if(!r.ok)throw Error("Data file unavailable");
+const d=await r.json();
+
+const positions=Array.isArray(d.positions)?d.positions:[];
+const trades=Array.isArray(d.trades)?d.trades:[];
+const closed=trades.filter(t=>pick(t,["exit_price","exit"])!==null||String(t.status||"").toLowerCase()==="closed");
+
+const profits=closed.map(t=>num(pick(t,["profit","pnl","realized_profit"]))).filter(v=>v!==null);
+const wins=profits.filter(v=>v>0).length;
+const losses=profits.filter(v=>v<0).length;
+const total=profits.reduce((a,b)=>a+b,0);
+const rate=profits.length?wins/profits.length*100:null;
+
+$("balance").textContent=money(d.balance);
+$("pnl").textContent=money(total);
+$("pnl").className=total>=0?"green":"red";
+$("open").textContent=positions.length;
+$("closed").textContent=closed.length;
+$("wins").textContent=wins;
+$("rate").textContent=rate===null?"--":rate.toFixed(1)+"%";
+
+$("positions").innerHTML=positions.length?positions.map(p=>`
+<tr>
+<td>${pick(p,["symbol","market","pair"])??"--"}</td>
+<td>${pick(p,["type","side","direction"])??"--"}</td>
+<td>${money(pick(p,["entry_price","entry"]))}</td>
+<td>${money(pick(p,["stop_loss","sl"]))}</td>
+<td>${money(pick(p,["take_profit","tp"]))}</td>
+</tr>`).join(""):'<tr><td colspan="5">No open positions</td></tr>';
+
+$("history").innerHTML=trades.length?[...trades].reverse().slice(0,30).map(t=>{
+const p=num(pick(t,["profit","pnl","realized_profit"]));
+return `<tr>
+<td>${pick(t,["symbol","market","pair"])??"--"}</td>
+<td>${pick(t,["type","side","direction","action"])??"--"}</td>
+<td>${money(pick(t,["entry_price","entry"]))}</td>
+<td>${money(pick(t,["exit_price","exit"]))}</td>
+<td class="${p===null?"":p>=0?"green":"red"}">${money(p)}</td>
+</tr>`}).join(""):'<tr><td colspan="5">No trades yet</td></tr>';
+
+$("scanner").textContent="Connected · "+positions.length+" open positions · "+trades.length+" recorded trades";
+$("updated").textContent=new Date().toLocaleString();
+$("message").textContent="Successfully connected to paper_data.json";
+}catch(e){
+$("message").textContent="Data connection: "+e.message;
+$("scanner").textContent="Waiting for bot data";
+}
+}
+loadData();
+setInterval(loadData,30000);
+</script>
+</body>
+</html>
