@@ -1,6 +1,7 @@
 
 import json
 import os
+import time
 import requests
 from datetime import datetime, timezone
 
@@ -8,6 +9,23 @@ CONFIG_FILE = "config.json"
 DATA_FILE = "paper_data.json"
 
 API_URL = "https://api.twelvedata.com/time_series"
+
+# API RATE LIMIT PROTECTION
+REQUEST_INTERVAL = 8.2
+MAX_RETRIES = 2
+last_api_request_time = 0.0
+
+
+def wait_for_api_slot():
+    global last_api_request_time
+
+    elapsed = time.monotonic() - last_api_request_time
+    remaining = REQUEST_INTERVAL - elapsed
+
+    if remaining > 0:
+        time.sleep(remaining)
+
+    last_api_request_time = time.monotonic()
 
 
 def load_config():
@@ -27,8 +45,10 @@ def load_data(config):
             "last_update": None
         }
 
+    data.setdefault("balance", config["starting_balance_usd"])
     data.setdefault("positions", [])
     data.setdefault("trades", [])
+
     return data
 
 
@@ -57,32 +77,74 @@ def fetch_candles(symbol, interval, api_key):
         "apikey": api_key
     }
 
-    response = requests.get(
-        API_URL,
-        params=params,
-        timeout=30
-    )
+    for attempt in range(MAX_RETRIES + 1):
 
-    response.raise_for_status()
-    result = response.json()
+        wait_for_api_slot()
 
-    if "values" not in result:
-        raise ValueError(
-            result.get("message", "No market data returned")
+        response = requests.get(
+            API_URL,
+            params=params,
+            timeout=30
         )
 
-    candles = []
+        if response.status_code == 429:
+            if attempt < MAX_RETRIES:
+                delay = 20 * (attempt + 1)
 
-    for item in reversed(result["values"]):
-        candles.append({
-            "datetime": item["datetime"],
-            "open": float(item["open"]),
-            "high": float(item["high"]),
-            "low": float(item["low"]),
-            "close": float(item["close"])
-        })
+                print(
+                    "API RATE LIMIT:",
+                    symbol,
+                    "Waiting",
+                    delay,
+                    "seconds"
+                )
 
-    return candles
+                time.sleep(delay)
+                continue
+
+            response.raise_for_status()
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        if (
+            isinstance(result, dict)
+            and str(result.get("code")) == "429"
+        ):
+            if attempt < MAX_RETRIES:
+                delay = 20 * (attempt + 1)
+
+                print(
+                    "API RATE LIMIT:",
+                    symbol,
+                    "Waiting",
+                    delay,
+                    "seconds"
+                )
+
+                time.sleep(delay)
+                continue
+
+        if "values" not in result:
+            raise ValueError(
+                result.get("message", "No market data returned")
+            )
+
+        candles = []
+
+        for item in reversed(result["values"]):
+            candles.append({
+                "datetime": item["datetime"],
+                "open": float(item["open"]),
+                "high": float(item["high"]),
+                "low": float(item["low"]),
+                "close": float(item["close"])
+            })
+
+        return candles
+
+    raise ValueError("Market data unavailable: " + symbol)
 
 
 def calculate_ema(values, period):
@@ -181,13 +243,9 @@ def analyze_trend(candles, config):
 
 
 def analyze_market(symbol, config, api_key):
-    h1 = fetch_candles(
-        symbol, "1h", api_key
-    )
+    h1 = fetch_candles(symbol, "1h", api_key)
 
-    m15 = fetch_candles(
-        symbol, "15min", api_key
-    )
+    m15 = fetch_candles(symbol, "15min", api_key)
 
     h1_trend = analyze_trend(h1, config)
     m15_trend = analyze_trend(m15, config)
@@ -205,13 +263,19 @@ def analyze_market(symbol, config, api_key):
     if rsi is None or atr is None:
         signal = "HOLD"
 
-    elif h1_trend == "BULLISH" and m15_trend == "BULLISH":
+    elif (
+        h1_trend == "BULLISH"
+        and m15_trend == "BULLISH"
+    ):
         if rsi >= config["minimum_rsi_buy"]:
             signal = "BUY"
         else:
             signal = "HOLD"
 
-    elif h1_trend == "BEARISH" and m15_trend == "BEARISH":
+    elif (
+        h1_trend == "BEARISH"
+        and m15_trend == "BEARISH"
+    ):
         if rsi <= config["maximum_rsi_sell"]:
             signal = "SELL"
         else:
@@ -308,7 +372,9 @@ def manage_positions(data, market_results):
 
 def open_position(data, result, config):
     if not config.get("paper_trading_only", False):
-        raise RuntimeError("Real trading is disabled by this bot.")
+        raise RuntimeError(
+            "Real trading is disabled by this bot."
+        )
 
     symbol = result["symbol"]
 
@@ -390,6 +456,7 @@ def run_cycle():
         )
 
     print("FOREX AI TREND BOT")
+    print("VERSION: 1.1")
     print("MODE: PAPER TRADING ONLY")
     print("BALANCE:", data["balance"])
 
@@ -411,8 +478,17 @@ def run_cycle():
                 "| SIGNAL:", result["signal"]
             )
 
-        except (requests.RequestException, ValueError, KeyError) as error:
-            print("DATA ERROR:", symbol, str(error))
+        except (
+            requests.RequestException,
+            ValueError,
+            KeyError
+        ) as error:
+
+            print(
+                "DATA ERROR:",
+                symbol,
+                str(error)
+            )
 
     manage_positions(data, results)
 
@@ -421,6 +497,7 @@ def run_cycle():
 
     save_data(data)
 
+    print("MARKETS ANALYZED:", len(results))
     print("OPEN POSITIONS:", len(data["positions"]))
     print("FINAL BALANCE:", round(data["balance"], 2))
     print("CYCLE COMPLETED")
