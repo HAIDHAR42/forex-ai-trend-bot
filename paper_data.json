@@ -1,14 +1,23 @@
 {
-    "balance": 10000.0,
+    "balance": 10100.000000000002,
     "positions": [
         {
             "symbol": "XAUUSD",
             "direction": -1,
-            "entry_price": 3629.4294,
-            "quantity": 6.194120086379723,
-            "stop_loss": 3637.5015715599193,
-            "take_profit": 3613.285056880161,
-            "time": "2026-12-28T01:22:46.531506+00:00"
+            "entry_price": 3608.07878,
+            "quantity": 5.0305688376014315,
+            "stop_loss": 3618.1174061733527,
+            "take_profit": 3588.0015276532936,
+            "time": "2026-12-28T02:24:18.903702+00:00"
+        },
+        {
+            "symbol": "USDJPY",
+            "direction": 1,
+            "entry_price": 162.09225,
+            "quantity": 340.9934882752205,
+            "stop_loss": 161.94415333030864,
+            "take_profit": 162.38844333938272,
+            "time": "2026-12-28T02:24:18.903713+00:00"
         }
     ],
     "trades": [
@@ -19,7 +28,33 @@
             "quantity": 6.194120086379723,
             "time": "2026-12-28T01:22:46.531526+00:00",
             "type": "PAPER"
+        },
+        {
+            "symbol": "XAUUSD",
+            "action": "BUY",
+            "entry_price": 3629.4294,
+            "exit_price": 3613.285056880161,
+            "quantity": 6.194120086379723,
+            "profit": 100.0,
+            "reason": "TAKE PROFIT",
+            "time": "2026-12-28T02:24:18.903669+00:00"
+        },
+        {
+            "symbol": "XAUUSD",
+            "action": "SELL",
+            "entry_price": 3608.07878,
+            "quantity": 5.0305688376014315,
+            "time": "2026-12-28T02:24:18.903705+00:00",
+            "type": "PAPER"
+        },
+        {
+            "symbol": "USDJPY",
+            "action": "BUY",
+            "entry_price": 162.09225,
+            "quantity": 340.9934882752205,
+            "time": "2026-12-28T02:24:18.903715+00:00",
+            "type": "PAPER"
         }
     ],
-    "last_update": "2026-12-28T01:22:46.531538+00:00"
+    "last_update": "2026-12-28T02:24:18.903724+00:00"
 }
