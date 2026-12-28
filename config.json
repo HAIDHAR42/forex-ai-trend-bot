@@ -23,5 +23,6 @@
   "max_open_positions": 2,
   "stop_loss_atr_multiplier": 1.5,
   "take_profit_atr_multiplier": 3.0,
-  "paper_trading_only": true
+  "paper_trading_only": true,
+"daily_loss_limit_pct": 3.0
 }
