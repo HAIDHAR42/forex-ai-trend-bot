@@ -443,7 +443,38 @@ def open_position(data, result, config):
 
     print("PAPER TRADE OPENED:", symbol, signal)
 
+def daily_loss_limit_reached(data, config):
+    today = datetime.now(timezone.utc).date()
+    daily_profit = 0.0
 
+    for trade in data["trades"]:
+        if "profit" not in trade:
+            continue
+
+        try:
+            trade_time = datetime.fromisoformat(
+                trade["time"]
+            )
+
+            if trade_time.date() == today:
+                daily_profit += float(trade["profit"])
+
+        except (ValueError, KeyError):
+            continue
+
+    daily_start_balance = data["balance"] - daily_profit
+
+    loss_limit = (
+        daily_start_balance
+        * config["daily_loss_limit_pct"] / 100
+    )
+
+    if daily_profit <= -loss_limit:
+        print("DAILY LOSS LIMIT REACHED!")
+        print("NEW TRADES DISABLED")
+        return True
+
+    return False
 def run_cycle():
     config = load_config()
     data = load_data(config)
@@ -492,8 +523,14 @@ def run_cycle():
 
     manage_positions(data, results)
 
-    for result in results:
+    if daily_loss_limit_reached(data, config):
+       print("DAILY LOSS PROTECTION ACTIVE")
+    else:
+       for result in results:
         open_position(data, result, config)
+
+    
+        
 
     save_data(data)
 
