@@ -1,7 +1,6 @@
-
 {
-  "balance": 10000.0,
-  "positions": [],
-  "trades": [],
-  "last_update": null
+    "balance": 10000.0,
+    "positions": [],
+    "trades": [],
+    "last_update": "2026-12-28T01:05:05.185127+00:00"
 }
