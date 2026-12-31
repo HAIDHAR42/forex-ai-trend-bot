@@ -642,6 +642,9 @@ def update_market_data(data, results):
             "h4_trend": result["h4_trend"],
             "h1_trend": result["h1_trend"],
             "m15_trend": result["m15_trend"],
+            "h4_structure": result["h4_structure"],
+            "h1_structure": result["h1_structure"],
+            "m15_structure": result["m15_structure"],
             "rsi": result["rsi"],
             "atr": result["atr"],
             "signal": result["signal"],
@@ -655,7 +658,13 @@ def update_market_data(data, results):
             + result["signal"]
             + " | H4 " + result["h4_trend"]
             + " | H1 " + result["h1_trend"]
-            + " | M15 " + result["m15_trend"],
+            + " | M15 " + result["m15_trend"]
+            + " | Structure H4 " + result["h4_structure"]["high_structure"]
+            + "/" + result["h4_structure"]["low_structure"]
+            + " H1 " + result["h1_structure"]["high_structure"]
+            + "/" + result["h1_structure"]["low_structure"]
+            + " M15 " + result["m15_structure"]["high_structure"]
+            + "/" + result["m15_structure"]["low_structure"],
             "ANALYSIS"
         )
 
