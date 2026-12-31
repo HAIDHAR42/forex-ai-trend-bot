@@ -238,6 +238,46 @@ def analyze_trend(candles, config):
     return "SIDEWAYS"
 
 
+def analyze_market_structure(candles, left=2, right=2, lookback=80):
+    """Classify confirmed swing points as HH/HL or LH/LL."""
+    window = candles[-lookback:]
+    highs = []
+    lows = []
+
+    for i in range(left, len(window) - right):
+        high = float(window[i]["high"])
+        low = float(window[i]["low"])
+        neighbours = window[i-left:i] + window[i+1:i+right+1]
+
+        if all(high > float(c["high"]) for c in neighbours):
+            highs.append((i, high))
+        if all(low < float(c["low"]) for c in neighbours):
+            lows.append((i, low))
+
+    high_label = "UNCONFIRMED"
+    low_label = "UNCONFIRMED"
+
+    if len(highs) >= 2:
+        high_label = "HH" if highs[-1][1] > highs[-2][1] else "LH"
+    if len(lows) >= 2:
+        low_label = "HL" if lows[-1][1] > lows[-2][1] else "LL"
+
+    if high_label == "HH" and low_label == "HL":
+        bias = "BULLISH"
+    elif high_label == "LH" and low_label == "LL":
+        bias = "BEARISH"
+    else:
+        bias = "MIXED"
+
+    return {
+        "high_structure": high_label,
+        "low_structure": low_label,
+        "bias": bias,
+        "swing_high": highs[-1][1] if highs else None,
+        "swing_low": lows[-1][1] if lows else None,
+    }
+
+
 def keep_completed_candles(candles, interval_minutes, current_time=None):
     """Drop the currently-forming candle so signals use closed bars only."""
     current_time = current_time or datetime.now(timezone.utc)
@@ -280,6 +320,10 @@ def analyze_market(symbol, config, api_key):
     h1_trend = analyze_trend(h1, config)
     m15_trend = analyze_trend(m15, config)
 
+    h4_structure = analyze_market_structure(h4)
+    h1_structure = analyze_market_structure(h1)
+    m15_structure = analyze_market_structure(m15)
+
     closes = [c["close"] for c in m15]
     rsi = calculate_rsi(closes, config["rsi_period"])
     atr = calculate_atr(m15, 14)
@@ -300,6 +344,9 @@ def analyze_market(symbol, config, api_key):
             h4_trend == "BULLISH"
             and h1_trend == "BULLISH"
             and m15_trend == "BULLISH"
+            and h4_structure["bias"] == "BULLISH"
+            and h1_structure["bias"] == "BULLISH"
+            and m15_structure["bias"] == "BULLISH"
             and rsi >= buy_rsi
             and breakout_buy
         ):
@@ -308,6 +355,9 @@ def analyze_market(symbol, config, api_key):
             h4_trend == "BEARISH"
             and h1_trend == "BEARISH"
             and m15_trend == "BEARISH"
+            and h4_structure["bias"] == "BEARISH"
+            and h1_structure["bias"] == "BEARISH"
+            and m15_structure["bias"] == "BEARISH"
             and rsi <= sell_rsi
             and breakout_sell
         ):
@@ -319,6 +369,9 @@ def analyze_market(symbol, config, api_key):
         "h4_trend": h4_trend,
         "h1_trend": h1_trend,
         "m15_trend": m15_trend,
+        "h4_structure": h4_structure,
+        "h1_structure": h1_structure,
+        "m15_structure": m15_structure,
         "rsi": rsi,
         "atr": atr,
         "signal": signal,
