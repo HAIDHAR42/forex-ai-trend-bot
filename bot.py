@@ -3,7 +3,7 @@ import json
 import os
 import time
 import requests
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 CONFIG_FILE = "config.json"
 DATA_FILE = "paper_data.json"
@@ -238,47 +238,190 @@ def analyze_trend(candles, config):
     return "SIDEWAYS"
 
 
-def analyze_market(symbol, config, api_key):
-    h1 = fetch_candles(symbol, "1h", api_key)
-    m15 = fetch_candles(symbol, "15min", api_key)
+def analyze_market_structure(candles, left=2, right=2, lookback=80):
+    """Classify confirmed swing points as HH/HL or LH/LL."""
+    window = candles[-lookback:]
+    highs = []
+    lows = []
 
+    for i in range(left, len(window) - right):
+        high = float(window[i]["high"])
+        low = float(window[i]["low"])
+        neighbours = window[i-left:i] + window[i+1:i+right+1]
+
+        if all(high > float(c["high"]) for c in neighbours):
+            highs.append((i, high))
+        if all(low < float(c["low"]) for c in neighbours):
+            lows.append((i, low))
+
+    high_label = "UNCONFIRMED"
+    low_label = "UNCONFIRMED"
+
+    if len(highs) >= 2:
+        if highs[-1][1] > highs[-2][1]:
+            high_label = "HH"
+        elif highs[-1][1] < highs[-2][1]:
+            high_label = "LH"
+        else:
+            high_label = "EQ"
+
+    if len(lows) >= 2:
+        if lows[-1][1] > lows[-2][1]:
+            low_label = "HL"
+        elif lows[-1][1] < lows[-2][1]:
+            low_label = "LL"
+        else:
+            low_label = "EL"
+
+    if high_label == "HH" and low_label == "HL":
+        bias = "BULLISH"
+    elif high_label == "LH" and low_label == "LL":
+        bias = "BEARISH"
+    else:
+        bias = "MIXED"
+
+    return {
+        "high_structure": high_label,
+        "low_structure": low_label,
+        "bias": bias,
+        "swing_high": highs[-1][1] if highs else None,
+        "swing_low": lows[-1][1] if lows else None,
+    }
+
+
+def keep_completed_candles(candles, interval_minutes, current_time=None):
+    """Drop the currently-forming candle so signals use closed bars only."""
+    current_time = current_time or datetime.now(timezone.utc)
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(tzinfo=timezone.utc)
+
+    completed = []
+    duration = timedelta(minutes=interval_minutes)
+
+    for candle in candles:
+        try:
+            candle_time = datetime.fromisoformat(
+                str(candle["datetime"]).replace("Z", "+00:00")
+            )
+            if candle_time.tzinfo is None:
+                candle_time = candle_time.replace(tzinfo=timezone.utc)
+            if candle_time + duration <= current_time:
+                completed.append(candle)
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    return completed
+
+
+def select_confirmed_signal(
+    h4_trend,
+    h1_trend,
+    m15_trend,
+    h4_structure,
+    h1_structure,
+    m15_structure,
+    rsi,
+    atr,
+    minimum_rsi_buy=52,
+    maximum_rsi_sell=48,
+    breakout_buy=False,
+    breakout_sell=False,
+):
+    """Return BUY/SELL only when all timeframe and structure filters agree."""
+    if rsi is None or atr is None or float(atr) <= 0:
+        return "HOLD"
+
+    structures = (h4_structure, h1_structure, m15_structure)
+    if any(not isinstance(item, dict) for item in structures):
+        return "HOLD"
+
+    if (
+        h4_trend == h1_trend == m15_trend == "BULLISH"
+        and all(item.get("bias") == "BULLISH" for item in structures)
+        and float(rsi) >= float(minimum_rsi_buy)
+        and breakout_buy is True
+    ):
+        return "BUY"
+
+    if (
+        h4_trend == h1_trend == m15_trend == "BEARISH"
+        and all(item.get("bias") == "BEARISH" for item in structures)
+        and float(rsi) <= float(maximum_rsi_sell)
+        and breakout_sell is True
+    ):
+        return "SELL"
+
+    return "HOLD"
+
+
+def analyze_market(symbol, config, api_key):
+    # Three-timeframe confirmation: H4 establishes the macro bias,
+    # H1 confirms direction, and M15 provides the entry setup.
+    h4 = keep_completed_candles(fetch_candles(symbol, "4h", api_key), 240)
+    h1 = keep_completed_candles(fetch_candles(symbol, "1h", api_key), 60)
+    m15 = keep_completed_candles(fetch_candles(symbol, "15min", api_key), 15)
+
+    required_bars = int(config["ema_slow"])
+    if min(len(h4), len(h1), len(m15)) < required_bars:
+        raise ValueError(
+            symbol + " has insufficient completed candles for EMA "
+            + str(required_bars)
+        )
+
+    h4_trend = analyze_trend(h4, config)
     h1_trend = analyze_trend(h1, config)
     m15_trend = analyze_trend(m15, config)
+
+    h4_structure = analyze_market_structure(h4)
+    h1_structure = analyze_market_structure(h1)
+    m15_structure = analyze_market_structure(m15)
 
     closes = [c["close"] for c in m15]
     rsi = calculate_rsi(closes, config["rsi_period"])
     atr = calculate_atr(m15, 14)
     price = closes[-1]
 
-    signal = "HOLD"
+    # Require a confirmed close outside the previous completed M15 candles.
+    lookback = int(config.get("breakout_lookback", 10))
+    prior = m15[-(lookback + 1):-1]
+    breakout_buy = (
+        len(prior) == lookback
+        and price > max(c["high"] for c in prior)
+    )
+    breakout_sell = (
+        len(prior) == lookback
+        and price < min(c["low"] for c in prior)
+    )
 
-    if rsi is not None and atr is not None:
-        if (
-            h1_trend == "BULLISH"
-            and m15_trend == "BULLISH"
-            and rsi >= config["minimum_rsi_buy"]
-        ):
-            signal = "BUY"
-
-        elif (
-            h1_trend == "BEARISH"
-            and m15_trend == "BEARISH"
-            and rsi <= config["maximum_rsi_sell"]
-        ):
-            signal = "SELL"
+    signal = select_confirmed_signal(
+        h4_trend=h4_trend,
+        h1_trend=h1_trend,
+        m15_trend=m15_trend,
+        h4_structure=h4_structure,
+        h1_structure=h1_structure,
+        m15_structure=m15_structure,
+        rsi=rsi,
+        atr=atr,
+        minimum_rsi_buy=float(config.get("minimum_rsi_buy", 52)),
+        maximum_rsi_sell=float(config.get("maximum_rsi_sell", 48)),
+        breakout_buy=breakout_buy,
+        breakout_sell=breakout_sell,
+    )
 
     return {
         "symbol": symbol,
         "price": price,
+        "h4_trend": h4_trend,
         "h1_trend": h1_trend,
         "m15_trend": m15_trend,
+        "h4_structure": h4_structure,
+        "h1_structure": h1_structure,
+        "m15_structure": m15_structure,
         "rsi": rsi,
         "atr": atr,
         "signal": signal,
         "candles": m15[-60:]
     }
-
-
 def quote_to_usd(symbol, pnl, market_prices):
     if symbol.endswith("USD"):
         return pnl
@@ -354,45 +497,111 @@ def close_position(data, position, price, reason, market_prices):
     )
 
 
-def manage_positions(data, market_results):
-    prices = {
-        item["symbol"]: item["price"]
-        for item in market_results
+def manage_positions(data, market_results, config):
+    prices = {item["symbol"]: item["price"] for item in market_results}
+    atrs = {item["symbol"]: item.get("atr") for item in market_results}
+    market_results_by_symbol = {
+        item["symbol"]: item for item in market_results
     }
 
     for position in data["positions"][:]:
         symbol = position["symbol"]
-
         if symbol not in prices:
             continue
 
-        price = prices[symbol]
+        price = float(prices[symbol])
         direction = position["direction"]
+        entry = float(position["entry_price"])
+        market = market_results_by_symbol[symbol]
+        candles = market.get("candles") or []
+        candle = candles[-1] if candles else {}
+        candle_open = float(candle.get("open", price))
+        candle_high = float(candle.get("high", price))
+        candle_low = float(candle.get("low", price))
+
+        # First evaluate exits against the stop that was active before this
+        # candle. A newly calculated trailing stop becomes active next candle:
+        # OHLC data cannot tell whether its intrabar activation preceded a hit.
+        stop = float(position["stop_loss"])
+        target = float(position["take_profit"])
+        stop_hit = candle_low <= stop if direction == 1 else candle_high >= stop
+        target_hit = candle_high >= target if direction == 1 else candle_low <= target
+
+        # If both levels were touched and tick order is unknown, assume stop first.
+        if stop_hit:
+            if position.get("trailing_stop_active"):
+                reason = "TRAILING STOP"
+            elif position.get("break_even_activated"):
+                reason = "BREAK-EVEN STOP"
+            else:
+                reason = "STOP LOSS"
+            if direction == 1:
+                fill_price = min(candle_open, stop)
+            else:
+                fill_price = max(candle_open, stop)
+            close_position(data, position, fill_price, reason, prices)
+            continue
+
+        if target_hit:
+            close_position(data, position, target, "TAKE PROFIT", prices)
+            continue
+
+        # Backward-compatible initialization for positions opened by V2.1.
+        if "initial_risk_distance" not in position:
+            position["initial_risk_distance"] = abs(
+                entry - float(position["stop_loss"])
+            )
+        risk_distance = float(position["initial_risk_distance"])
+        if risk_distance <= 0:
+            position["current_price"] = price
+            continue
+
+        position.setdefault("break_even_activated", False)
+        position.setdefault("trailing_stop_active", False)
+        position.setdefault("max_favorable_price", entry)
 
         if direction == 1:
-            if price <= position["stop_loss"]:
-                close_position(
-                    data, position, position["stop_loss"],
-                    "STOP LOSS", prices
-                )
-            elif price >= position["take_profit"]:
-                close_position(
-                    data, position, position["take_profit"],
-                    "TAKE PROFIT", prices
-                )
-
+            position["max_favorable_price"] = max(
+                float(position["max_favorable_price"]), candle_high
+            )
+            favorable_distance = position["max_favorable_price"] - entry
         else:
-            if price >= position["stop_loss"]:
-                close_position(
-                    data, position, position["stop_loss"],
-                    "STOP LOSS", prices
-                )
-            elif price <= position["take_profit"]:
-                close_position(
-                    data, position, position["take_profit"],
-                    "TAKE PROFIT", prices
-                )
+            position["max_favorable_price"] = min(
+                float(position["max_favorable_price"]), candle_low
+            )
+            favorable_distance = entry - position["max_favorable_price"]
 
+        favorable_r = favorable_distance / risk_distance
+
+        # At +1R, move the stop to entry. Stops are never loosened.
+        if favorable_r >= float(config.get("break_even_trigger_r", 1.0)):
+            if direction == 1:
+                position["stop_loss"] = max(float(position["stop_loss"]), entry)
+            else:
+                position["stop_loss"] = min(float(position["stop_loss"]), entry)
+            if not position["break_even_activated"]:
+                position["break_even_activated"] = True
+                add_activity(data, symbol + " break-even protection activated.", "PROTECTION")
+
+        # At +1.5R, trail by ATR. The updated stop is checked from next candle.
+        if favorable_r >= float(config.get("trailing_start_r", 1.5)):
+            atr = atrs.get(symbol)
+            if atr is not None and float(atr) > 0:
+                trail_distance = float(atr) * float(
+                    config.get("trailing_atr_multiplier", 1.0)
+                )
+                if direction == 1:
+                    candidate = float(position["max_favorable_price"]) - trail_distance
+                    position["stop_loss"] = max(float(position["stop_loss"]), candidate)
+                else:
+                    candidate = float(position["max_favorable_price"]) + trail_distance
+                    position["stop_loss"] = min(float(position["stop_loss"]), candidate)
+
+                if not position["trailing_stop_active"]:
+                    position["trailing_stop_active"] = True
+                    add_activity(data, symbol + " trailing stop activated.", "PROTECTION")
+
+        position["current_price"] = price
 
 def open_position(data, result, config):
     if config.get("paper_trading_only") is not True:
@@ -457,6 +666,10 @@ def open_position(data, result, config):
         "quantity": quantity,
         "risk_amount_usd": round(risk_amount, 2),
         "stop_loss": stop_loss,
+        "initial_risk_distance": sl_distance,
+        "break_even_activated": False,
+        "trailing_stop_active": False,
+        "max_favorable_price": price,
         "take_profit": take_profit,
         "current_price": price,
         "floating_pnl": 0.0,
@@ -490,8 +703,12 @@ def update_market_data(data, results):
         data["markets"].append({
             "symbol": result["symbol"],
             "price": result["price"],
+            "h4_trend": result["h4_trend"],
             "h1_trend": result["h1_trend"],
             "m15_trend": result["m15_trend"],
+            "h4_structure": result["h4_structure"],
+            "h1_structure": result["h1_structure"],
+            "m15_structure": result["m15_structure"],
             "rsi": result["rsi"],
             "atr": result["atr"],
             "signal": result["signal"],
@@ -503,8 +720,15 @@ def update_market_data(data, results):
             data,
             result["symbol"] + " analysis: "
             + result["signal"]
+            + " | H4 " + result["h4_trend"]
             + " | H1 " + result["h1_trend"]
-            + " | M15 " + result["m15_trend"],
+            + " | M15 " + result["m15_trend"]
+            + " | Structure H4 " + result["h4_structure"]["high_structure"]
+            + "/" + result["h4_structure"]["low_structure"]
+            + " H1 " + result["h1_structure"]["high_structure"]
+            + "/" + result["h1_structure"]["low_structure"]
+            + " M15 " + result["m15_structure"]["high_structure"]
+            + "/" + result["m15_structure"]["low_structure"],
             "ANALYSIS"
         )
 
@@ -581,15 +805,24 @@ def daily_loss_limit_reached(data, config):
     if daily_start_balance <= 0:
         return True
 
+    # Include unrealized P/L so the daily guard also protects against
+    # losses currently sitting in open paper positions.
+    floating_profit = sum(
+        float(position.get("floating_pnl") or 0.0)
+        for position in data.get("positions", [])
+        if position.get("floating_pnl_currency", "USD") == "USD"
+    )
+    total_daily_pnl = daily_profit + floating_profit
+
     loss_limit = (
         daily_start_balance
         * config["daily_loss_limit_pct"] / 100
     )
 
-    if daily_profit <= -loss_limit:
+    if total_daily_pnl <= -loss_limit:
         add_activity(
             data,
-            "Daily loss limit reached. New trades disabled.",
+            "Daily loss limit reached (realized + floating). New trades disabled.",
             "WARNING"
         )
         return True
@@ -612,7 +845,7 @@ def run_cycle():
         raise RuntimeError("TWELVE_DATA_API_KEY is missing")
 
     print("FOREX AI TREND BOT")
-    print("VERSION: 2.1")
+    print("VERSION: 3.0")
     print("MODE: PAPER TRADING ONLY")
     print("BALANCE:", data["balance"])
 
@@ -627,8 +860,15 @@ def run_cycle():
 
             print(
                 symbol,
+                "| H4:", result["h4_trend"],
                 "| H1:", result["h1_trend"],
                 "| M15:", result["m15_trend"],
+                "| STRUCTURE H4:",
+                result["h4_structure"]["high_structure"] + "/" + result["h4_structure"]["low_structure"],
+                "| H1:",
+                result["h1_structure"]["high_structure"] + "/" + result["h1_structure"]["low_structure"],
+                "| M15:",
+                result["m15_structure"]["high_structure"] + "/" + result["m15_structure"]["low_structure"],
                 "| RSI:", result["rsi"],
                 "| SIGNAL:", result["signal"]
             )
@@ -647,7 +887,11 @@ def run_cycle():
             )
 
     update_market_data(data, results)
-    manage_positions(data, results)
+    manage_positions(data, results, config)
+
+    # Refresh mark-to-market P/L before evaluating the daily drawdown guard.
+    # This prevents the guard from relying on the previous scan's stale values.
+    update_floating_pnl(data, results)
 
     if daily_loss_limit_reached(data, config):
         print("DAILY LOSS PROTECTION ACTIVE")
@@ -655,7 +899,6 @@ def run_cycle():
         for result in results:
             open_position(data, result, config)
 
-    update_floating_pnl(data, results)
     record_equity(data)
     save_data(data)
 
