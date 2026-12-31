@@ -9,8 +9,8 @@
             "risk_amount_usd": 50.49,
             "stop_loss": 50867.55990572746,
             "take_profit": 51951.61018854509,
-            "current_price": 51151.19,
-            "floating_pnl": -10.8589,
+            "current_price": 51137.64,
+            "floating_pnl": -12.7521,
             "floating_pnl_currency": "USD",
             "time": "2026-12-31T05:52:18.693517+00:00"
         },
@@ -22,8 +22,8 @@
             "risk_amount_usd": 50.74,
             "stop_loss": 1.0587612295503637,
             "take_profit": 1.0560275408992723,
-            "current_price": 1.05785,
-            "floating_pnl": -0.0,
+            "current_price": 1.05734,
+            "floating_pnl": 28.3981,
             "floating_pnl_currency": "USD",
             "time": "2026-12-31T08:35:14.179462+00:00"
         }
@@ -402,15 +402,15 @@
             "type": "PAPER"
         }
     ],
-    "last_update": "2026-12-31T08:35:14.179490+00:00",
+    "last_update": "2026-12-31T08:40:17.547976+00:00",
     "markets": [
         {
             "symbol": "BTCUSD",
-            "price": 51151.19,
+            "price": 51137.64,
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
-            "rsi": 54.88823189926265,
-            "atr": 209.70901018271562,
+            "rsi": 54.47168195820705,
+            "atr": 212.31472446843011,
             "signal": "BUY",
             "candles": [
                 {
@@ -830,19 +830,19 @@
                     "datetime": "2026-12-31 08:30:00",
                     "open": 51157.0,
                     "high": 51163.8,
-                    "low": 51139.32,
-                    "close": 51151.19
+                    "low": 51102.84,
+                    "close": 51137.64
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179336+00:00"
+            "updated_at": "2026-12-31T08:40:17.547861+00:00"
         },
         {
             "symbol": "XAUUSD",
-            "price": 3566.82967,
+            "price": 3563.77511,
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
-            "rsi": 57.08621939897984,
-            "atr": 6.496362105920342,
+            "rsi": 53.90344082171913,
+            "atr": 6.702875677348934,
             "signal": "HOLD",
             "candles": [
                 {
@@ -1261,20 +1261,20 @@
                 {
                     "datetime": "2026-12-31 08:30:00",
                     "open": 3566.23434,
-                    "high": 3566.89037,
-                    "low": 3566.00925,
-                    "close": 3566.82967
+                    "high": 3567.14305,
+                    "low": 3563.37074,
+                    "close": 3563.77511
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179364+00:00"
+            "updated_at": "2026-12-31T08:40:17.547886+00:00"
         },
         {
             "symbol": "EURUSD",
-            "price": 1.05785,
+            "price": 1.05734,
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
-            "rsi": 41.03994235074091,
-            "atr": 0.0006074863669092073,
+            "rsi": 36.137577953684705,
+            "atr": 0.0006324863669092126,
             "signal": "SELL",
             "candles": [
                 {
@@ -1693,20 +1693,20 @@
                 {
                     "datetime": "2026-12-31 08:30:00",
                     "open": 1.05763,
-                    "high": 1.0579,
-                    "low": 1.05759,
-                    "close": 1.05785
+                    "high": 1.05794,
+                    "low": 1.05728,
+                    "close": 1.05734
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179373+00:00"
+            "updated_at": "2026-12-31T08:40:17.547891+00:00"
         },
         {
             "symbol": "GBPUSD",
-            "price": 1.26877,
+            "price": 1.26845,
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
-            "rsi": 44.46559412190792,
-            "atr": 0.0007707659590769073,
+            "rsi": 40.739369574553535,
+            "atr": 0.000780051673362619,
             "signal": "SELL",
             "candles": [
                 {
@@ -2125,20 +2125,20 @@
                 {
                     "datetime": "2026-12-31 08:30:00",
                     "open": 1.26854,
-                    "high": 1.26881,
-                    "low": 1.26847,
-                    "close": 1.26877
+                    "high": 1.26887,
+                    "low": 1.2684,
+                    "close": 1.26845
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179380+00:00"
+            "updated_at": "2026-12-31T08:40:17.547895+00:00"
         },
         {
             "symbol": "USDJPY",
-            "price": 162.50053,
+            "price": 162.55067,
             "h1_trend": "BULLISH",
             "m15_trend": "BEARISH",
-            "rsi": 64.52506278234098,
-            "atr": 0.04549111950116325,
+            "rsi": 70.38175568182888,
+            "atr": 0.04893826235830605,
             "signal": "HOLD",
             "candles": [
                 {
@@ -2557,20 +2557,20 @@
                 {
                     "datetime": "2026-12-31 08:30:00",
                     "open": 162.49928,
-                    "high": 162.51466,
-                    "low": 162.49705,
-                    "close": 162.50053
+                    "high": 162.55677,
+                    "low": 162.4909,
+                    "close": 162.55067
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179385+00:00"
+            "updated_at": "2026-12-31T08:40:17.547899+00:00"
         },
         {
             "symbol": "AUDUSD",
-            "price": 0.64845,
+            "price": 0.64806,
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
-            "rsi": 47.078963536313694,
-            "atr": 0.0004942658756427299,
+            "rsi": 42.714611534285574,
+            "atr": 0.000525694447071301,
             "signal": "SELL",
             "candles": [
                 {
@@ -2990,19 +2990,19 @@
                     "datetime": "2026-12-31 08:30:00",
                     "open": 0.64848,
                     "high": 0.64851,
-                    "low": 0.64845,
-                    "close": 0.64845
+                    "low": 0.64801,
+                    "close": 0.64806
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179389+00:00"
+            "updated_at": "2026-12-31T08:40:17.547903+00:00"
         },
         {
             "symbol": "USDCAD",
-            "price": 1.4431,
+            "price": 1.44341,
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
-            "rsi": 59.10830302183138,
-            "atr": 0.0006866971948699356,
+            "rsi": 62.33174115663145,
+            "atr": 0.0006945543377270824,
             "signal": "BUY",
             "candles": [
                 {
@@ -3421,20 +3421,20 @@
                 {
                     "datetime": "2026-12-31 08:30:00",
                     "open": 1.44323,
-                    "high": 1.44339,
-                    "low": 1.44307,
-                    "close": 1.4431
+                    "high": 1.44346,
+                    "low": 1.44303,
+                    "close": 1.44341
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179393+00:00"
+            "updated_at": "2026-12-31T08:40:17.547907+00:00"
         },
         {
             "symbol": "USDCHF",
-            "price": 0.87183,
+            "price": 0.8726,
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
-            "rsi": 65.4625142369222,
-            "atr": 0.000633160825362612,
+            "rsi": 71.65732596907776,
+            "atr": 0.0006731608253626124,
             "signal": "BUY",
             "candles": [
                 {
@@ -3853,20 +3853,20 @@
                 {
                     "datetime": "2026-12-31 08:30:00",
                     "open": 0.87193,
-                    "high": 0.87207,
+                    "high": 0.87263,
                     "low": 0.87182,
-                    "close": 0.87183
+                    "close": 0.8726
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179400+00:00"
+            "updated_at": "2026-12-31T08:40:17.547913+00:00"
         },
         {
             "symbol": "NZDUSD",
-            "price": 0.53335,
+            "price": 0.53296,
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
-            "rsi": 40.73017179866548,
-            "atr": 0.0005006274584128012,
+            "rsi": 36.449066842560036,
+            "atr": 0.0005349131726985101,
             "signal": "SELL",
             "candles": [
                 {
@@ -4286,64 +4286,14 @@
                     "datetime": "2026-12-31 08:30:00",
                     "open": 0.53331,
                     "high": 0.53343,
-                    "low": 0.53326,
-                    "close": 0.53335
+                    "low": 0.53278,
+                    "close": 0.53296
                 }
             ],
-            "updated_at": "2026-12-31T08:35:14.179404+00:00"
+            "updated_at": "2026-12-31T08:40:17.547917+00:00"
         }
     ],
     "activity": [
-        {
-            "time": "2026-12-30T14:02:00.090200+00:00",
-            "category": "INFO",
-            "message": "New market scan started."
-        },
-        {
-            "time": "2026-12-30T14:04:19.611741+00:00",
-            "category": "ANALYSIS",
-            "message": "BTCUSD analysis: BUY | H1 BULLISH | M15 BULLISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611752+00:00",
-            "category": "ANALYSIS",
-            "message": "XAUUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611759+00:00",
-            "category": "ANALYSIS",
-            "message": "EURUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611767+00:00",
-            "category": "ANALYSIS",
-            "message": "GBPUSD analysis: HOLD | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611774+00:00",
-            "category": "ANALYSIS",
-            "message": "USDJPY analysis: HOLD | H1 BULLISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611781+00:00",
-            "category": "ANALYSIS",
-            "message": "AUDUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611789+00:00",
-            "category": "ANALYSIS",
-            "message": "USDCAD analysis: HOLD | H1 BULLISH | M15 BULLISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611797+00:00",
-            "category": "ANALYSIS",
-            "message": "USDCHF analysis: HOLD | H1 BULLISH | M15 BULLISH"
-        },
-        {
-            "time": "2026-12-30T14:04:19.611804+00:00",
-            "category": "ANALYSIS",
-            "message": "NZDUSD analysis: HOLD | H1 BEARISH | M15 BEARISH"
-        },
         {
             "time": "2026-12-30T14:34:53.594156+00:00",
             "category": "INFO",
@@ -4793,6 +4743,56 @@
             "time": "2026-12-31T08:35:14.179467+00:00",
             "category": "TRADE",
             "message": "Paper SELL opened on EURUSD"
+        },
+        {
+            "time": "2026-12-31T08:37:58.065591+00:00",
+            "category": "INFO",
+            "message": "New market scan started."
+        },
+        {
+            "time": "2026-12-31T08:40:17.547881+00:00",
+            "category": "ANALYSIS",
+            "message": "BTCUSD analysis: BUY | H1 BULLISH | M15 BULLISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547888+00:00",
+            "category": "ANALYSIS",
+            "message": "XAUUSD analysis: HOLD | H1 BEARISH | M15 BEARISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547893+00:00",
+            "category": "ANALYSIS",
+            "message": "EURUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547897+00:00",
+            "category": "ANALYSIS",
+            "message": "GBPUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547901+00:00",
+            "category": "ANALYSIS",
+            "message": "USDJPY analysis: HOLD | H1 BULLISH | M15 BEARISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547905+00:00",
+            "category": "ANALYSIS",
+            "message": "AUDUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547910+00:00",
+            "category": "ANALYSIS",
+            "message": "USDCAD analysis: BUY | H1 BULLISH | M15 BULLISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547915+00:00",
+            "category": "ANALYSIS",
+            "message": "USDCHF analysis: BUY | H1 BULLISH | M15 BULLISH"
+        },
+        {
+            "time": "2026-12-31T08:40:17.547919+00:00",
+            "category": "ANALYSIS",
+            "message": "NZDUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
         }
     ],
     "equity_history": [
@@ -5023,6 +5023,12 @@
             "balance": 10147.91,
             "floating_pnl": -10.86,
             "equity": 10137.05
+        },
+        {
+            "time": "2026-12-31T08:40:17.547972+00:00",
+            "balance": 10147.91,
+            "floating_pnl": 15.65,
+            "equity": 10163.55
         }
     ]
 }
