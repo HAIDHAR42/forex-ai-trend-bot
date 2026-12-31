@@ -509,9 +509,42 @@ def manage_positions(data, market_results, config):
         if symbol not in prices:
             continue
 
-        price = prices[symbol]
+        price = float(prices[symbol])
         direction = position["direction"]
         entry = float(position["entry_price"])
+        market = market_results_by_symbol[symbol]
+        candles = market.get("candles") or []
+        candle = candles[-1] if candles else {}
+        candle_open = float(candle.get("open", price))
+        candle_high = float(candle.get("high", price))
+        candle_low = float(candle.get("low", price))
+
+        # First evaluate exits against the stop that was active before this
+        # candle. A newly calculated trailing stop becomes active next candle:
+        # OHLC data cannot tell whether its intrabar activation preceded a hit.
+        stop = float(position["stop_loss"])
+        target = float(position["take_profit"])
+        stop_hit = candle_low <= stop if direction == 1 else candle_high >= stop
+        target_hit = candle_high >= target if direction == 1 else candle_low <= target
+
+        # If both levels were touched and tick order is unknown, assume stop first.
+        if stop_hit:
+            if position.get("trailing_stop_active"):
+                reason = "TRAILING STOP"
+            elif position.get("break_even_activated"):
+                reason = "BREAK-EVEN STOP"
+            else:
+                reason = "STOP LOSS"
+            if direction == 1:
+                fill_price = min(candle_open, stop)
+            else:
+                fill_price = max(candle_open, stop)
+            close_position(data, position, fill_price, reason, prices)
+            continue
+
+        if target_hit:
+            close_position(data, position, target, "TAKE PROFIT", prices)
+            continue
 
         # Backward-compatible initialization for positions opened by V2.1.
         if "initial_risk_distance" not in position:
@@ -520,20 +553,13 @@ def manage_positions(data, market_results, config):
             )
         risk_distance = float(position["initial_risk_distance"])
         if risk_distance <= 0:
+            position["current_price"] = price
             continue
 
         position.setdefault("break_even_activated", False)
         position.setdefault("trailing_stop_active", False)
         position.setdefault("max_favorable_price", entry)
 
-        candle = (market_results_by_symbol[symbol].get("candles") or [])
-        last_candle = candle[-1] if candle else {}
-        candle_high = float(last_candle.get("high", price))
-        candle_low = float(last_candle.get("low", price))
-        candle_open = float(last_candle.get("open", price))
-
-        # Use the completed M15 candle's favorable extreme for protection.
-        # The close alone can hide an intrabar move that reached a stop/target.
         if direction == 1:
             position["max_favorable_price"] = max(
                 float(position["max_favorable_price"]), candle_high
@@ -557,7 +583,7 @@ def manage_positions(data, market_results, config):
                 position["break_even_activated"] = True
                 add_activity(data, symbol + " break-even protection activated.", "PROTECTION")
 
-        # At +1.5R, trail by 1 ATR, locking some profit as the trade advances.
+        # At +1.5R, trail by ATR. The updated stop is checked from next candle.
         if favorable_r >= float(config.get("trailing_start_r", 1.5)):
             atr = atrs.get(symbol)
             if atr is not None and float(atr) > 0:
@@ -577,28 +603,6 @@ def manage_positions(data, market_results, config):
 
         position["current_price"] = price
 
-        stop = float(position["stop_loss"])
-        target = float(position["take_profit"])
-        # Use the completed candle range to detect intrabar exits. If both
-        # stop and target were touched in one candle, assume the stop first.
-        stop_hit = candle_low <= stop if direction == 1 else candle_high >= stop
-        target_hit = candle_high >= target if direction == 1 else candle_low <= target
-
-        if stop_hit:
-            if position.get("trailing_stop_active"):
-                reason = "TRAILING STOP"
-            elif position.get("break_even_activated"):
-                reason = "BREAK-EVEN STOP"
-            else:
-                reason = "STOP LOSS"
-            # A gap through the stop fills at the candle open when worse.
-            if direction == 1:
-                fill_price = min(candle_open, stop)
-            else:
-                fill_price = max(candle_open, stop)
-            close_position(data, position, fill_price, reason, prices)
-        elif target_hit:
-            close_position(data, position, target, "TAKE PROFIT", prices)
 def open_position(data, result, config):
     if config.get("paper_trading_only") is not True:
         raise RuntimeError("PAPER TRADING ONLY safety check failed")
