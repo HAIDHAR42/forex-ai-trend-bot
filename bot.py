@@ -741,15 +741,24 @@ def daily_loss_limit_reached(data, config):
     if daily_start_balance <= 0:
         return True
 
+    # Include unrealized P/L so the daily guard also protects against
+    # losses currently sitting in open paper positions.
+    floating_profit = sum(
+        float(position.get("floating_pnl") or 0.0)
+        for position in data.get("positions", [])
+        if position.get("floating_pnl_currency", "USD") == "USD"
+    )
+    total_daily_pnl = daily_profit + floating_profit
+
     loss_limit = (
         daily_start_balance
         * config["daily_loss_limit_pct"] / 100
     )
 
-    if daily_profit <= -loss_limit:
+    if total_daily_pnl <= -loss_limit:
         add_activity(
             data,
-            "Daily loss limit reached. New trades disabled.",
+            "Daily loss limit reached (realized + floating). New trades disabled.",
             "WARNING"
         )
         return True
@@ -790,6 +799,12 @@ def run_cycle():
                 "| H4:", result["h4_trend"],
                 "| H1:", result["h1_trend"],
                 "| M15:", result["m15_trend"],
+                "| STRUCTURE H4:",
+                result["h4_structure"]["high_structure"] + "/" + result["h4_structure"]["low_structure"],
+                "| H1:",
+                result["h1_structure"]["high_structure"] + "/" + result["h1_structure"]["low_structure"],
+                "| M15:",
+                result["m15_structure"]["high_structure"] + "/" + result["m15_structure"]["low_structure"],
                 "| RSI:", result["rsi"],
                 "| SIGNAL:", result["signal"]
             )
