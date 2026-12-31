@@ -204,5 +204,18 @@ class ProfitProtectionTests(unittest.TestCase):
         ))
 
 
+    def test_market_structure_marks_equal_swings_as_neutral(self):
+        candles = [{"high": 9.0, "low": 6.0} for _ in range(18)]
+        for index in (3, 8, 13):
+            candles[index]["high"] = 12.0
+        for index in (5, 10, 15):
+            candles[index]["low"] = 3.0
+
+        structure = bot.analyze_market_structure(candles)
+        self.assertEqual(structure["high_structure"], "EQ")
+        self.assertEqual(structure["low_structure"], "EL")
+        self.assertEqual(structure["bias"], "MIXED")
+
+
 if __name__ == "__main__":
     unittest.main()
