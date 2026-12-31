@@ -397,11 +397,11 @@
             "time": "2026-12-31T12:33:58.632756+00:00"
         }
     ],
-    "last_update": "2026-12-31T16:19:26.151721+00:00",
+    "last_update": "2026-12-31T17:25:32.004408+00:00",
     "markets": [
         {
             "symbol": "BTCUSD",
-            "price": 49559.83,
+            "price": 49102.04,
             "h4_trend": "BEARISH",
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
@@ -413,10 +413,10 @@
                 "swing_low": 48198.09
             },
             "h1_structure": {
-                "high_structure": "LH",
+                "high_structure": "HH",
                 "low_structure": "HL",
-                "bias": "MIXED",
-                "swing_high": 51185.05,
+                "bias": "BULLISH",
+                "swing_high": 51234.56,
                 "swing_low": 50680.44
             },
             "m15_structure": {
@@ -426,38 +426,10 @@
                 "swing_high": 51234.56,
                 "swing_low": 50821.27
             },
-            "rsi": 23.502240421047205,
-            "atr": 296.1148584177536,
+            "rsi": 19.09677235349959,
+            "atr": 295.2459389386873,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 51458.08,
-                    "high": 51603.64,
-                    "low": 51417.04,
-                    "close": 51462.77
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 51462.78,
-                    "high": 51462.78,
-                    "low": 50725.0,
-                    "close": 50795.11
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 50795.11,
-                    "high": 51045.08,
-                    "low": 50714.65,
-                    "close": 50855.01
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 50855.0,
-                    "high": 50942.92,
-                    "low": 50671.5,
-                    "close": 50894.54
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 50894.54,
@@ -849,13 +821,41 @@
                     "high": 49783.06,
                     "low": 49388.8,
                     "close": 49559.83
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 49559.83,
+                    "high": 49570.69,
+                    "low": 49202.01,
+                    "close": 49239.61
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 49239.61,
+                    "high": 49501.0,
+                    "low": 49173.73,
+                    "close": 49204.68
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 49204.68,
+                    "high": 49210.56,
+                    "low": 48874.01,
+                    "close": 49166.69
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 49166.68,
+                    "high": 49191.44,
+                    "low": 49030.0,
+                    "close": 49102.04
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151615+00:00"
+            "updated_at": "2026-12-31T17:25:32.004282+00:00"
         },
         {
             "symbol": "XAUUSD",
-            "price": 3569.67985,
+            "price": 3579.14084,
             "h4_trend": "BEARISH",
             "h1_trend": "BEARISH",
             "m15_trend": "BULLISH",
@@ -875,43 +875,15 @@
             },
             "m15_structure": {
                 "high_structure": "HH",
-                "low_structure": "HL",
-                "bias": "BULLISH",
+                "low_structure": "LL",
+                "bias": "MIXED",
                 "swing_high": 3593.63208,
-                "swing_low": 3572.70059
+                "swing_low": 3565.82513
             },
-            "rsi": 51.02607735844554,
-            "atr": 8.97528898172758,
+            "rsi": 57.98831989442168,
+            "atr": 8.3289767532084,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 3515.54486,
-                    "high": 3526.83925,
-                    "low": 3512.64224,
-                    "close": 3524.54558
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 3525.15588,
-                    "high": 3530.20087,
-                    "low": 3523.60817,
-                    "close": 3527.72932
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 3528.15402,
-                    "high": 3536.62394,
-                    "low": 3528.15402,
-                    "close": 3530.63829
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 3530.96123,
-                    "high": 3534.69965,
-                    "low": 3529.82704,
-                    "close": 3530.00003
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 3530.28433,
@@ -1303,13 +1275,41 @@
                     "high": 3571.68369,
                     "low": 3565.82513,
                     "close": 3569.67985
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 3569.87592,
+                    "high": 3573.72597,
+                    "low": 3569.00675,
+                    "close": 3572.22797
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 3572.83753,
+                    "high": 3580.89236,
+                    "low": 3571.17349,
+                    "close": 3575.5979
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 3574.84872,
+                    "high": 3579.35428,
+                    "low": 3574.2369,
+                    "close": 3577.88199
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 3577.69145,
+                    "high": 3581.91848,
+                    "low": 3575.64272,
+                    "close": 3579.14084
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151631+00:00"
+            "updated_at": "2026-12-31T17:25:32.004303+00:00"
         },
         {
             "symbol": "EURUSD",
-            "price": 1.05661,
+            "price": 1.05498,
             "h4_trend": "BEARISH",
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
@@ -1334,38 +1334,10 @@
                 "swing_high": 1.05843,
                 "swing_low": 1.05656
             },
-            "rsi": 35.516761643166376,
-            "atr": 0.0008370111115883302,
+            "rsi": 29.156247740663744,
+            "atr": 0.0008110022991384534,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 1.06001,
-                    "high": 1.06004,
-                    "low": 1.05964,
-                    "close": 1.05978
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 1.05977,
-                    "high": 1.05995,
-                    "low": 1.05959,
-                    "close": 1.05962
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 1.05962,
-                    "high": 1.05977,
-                    "low": 1.05901,
-                    "close": 1.05912
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 1.05916,
-                    "high": 1.05943,
-                    "low": 1.05867,
-                    "close": 1.0587
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 1.05871,
@@ -1757,13 +1729,41 @@
                     "high": 1.05715,
                     "low": 1.05655,
                     "close": 1.05661
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 1.05667,
+                    "high": 1.0567,
+                    "low": 1.05611,
+                    "close": 1.05629
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 1.05627,
+                    "high": 1.05633,
+                    "low": 1.05515,
+                    "close": 1.05518
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 1.05523,
+                    "high": 1.05563,
+                    "low": 1.0551,
+                    "close": 1.05562
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 1.05559,
+                    "high": 1.05559,
+                    "low": 1.05496,
+                    "close": 1.05498
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151638+00:00"
+            "updated_at": "2026-12-31T17:25:32.004310+00:00"
         },
         {
             "symbol": "GBPUSD",
-            "price": 1.26942,
+            "price": 1.26845,
             "h4_trend": "BEARISH",
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
@@ -1785,41 +1785,13 @@
                 "high_structure": "LH",
                 "low_structure": "LL",
                 "bias": "BEARISH",
-                "swing_high": 1.2707,
-                "swing_low": 1.26916
+                "swing_high": 1.27031,
+                "swing_low": 1.26773
             },
-            "rsi": 42.670536996007314,
-            "atr": 0.001054928670034922,
+            "rsi": 40.10552135789308,
+            "atr": 0.0010289459537071353,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 1.27029,
-                    "high": 1.27038,
-                    "low": 1.26965,
-                    "close": 1.2697
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 1.26979,
-                    "high": 1.27003,
-                    "low": 1.26933,
-                    "close": 1.26937
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 1.26941,
-                    "high": 1.26966,
-                    "low": 1.26881,
-                    "close": 1.26909
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 1.26899,
-                    "high": 1.26945,
-                    "low": 1.26884,
-                    "close": 1.26892
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 1.26893,
@@ -2211,13 +2183,41 @@
                     "high": 1.27031,
                     "low": 1.26936,
                     "close": 1.26942
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 1.26946,
+                    "high": 1.26957,
+                    "low": 1.26898,
+                    "close": 1.269
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 1.26904,
+                    "high": 1.26908,
+                    "low": 1.26773,
+                    "close": 1.26775
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 1.26781,
+                    "high": 1.26889,
+                    "low": 1.2678,
+                    "close": 1.26887
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 1.26885,
+                    "high": 1.26896,
+                    "low": 1.26823,
+                    "close": 1.26845
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151643+00:00"
+            "updated_at": "2026-12-31T17:25:32.004316+00:00"
         },
         {
             "symbol": "USDJPY",
-            "price": 162.81738,
+            "price": 162.90391,
             "h4_trend": "BULLISH",
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
@@ -2240,40 +2240,12 @@
                 "low_structure": "HL",
                 "bias": "BULLISH",
                 "swing_high": 162.80749,
-                "swing_low": 162.48961
+                "swing_low": 162.71729
             },
-            "rsi": 71.07156507436453,
-            "atr": 0.06014597987534987,
+            "rsi": 74.46887727244192,
+            "atr": 0.05685309285420393,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 162.31306,
-                    "high": 162.32579,
-                    "low": 162.22867,
-                    "close": 162.31631
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 162.30893,
-                    "high": 162.34763,
-                    "low": 162.29038,
-                    "close": 162.32039
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 162.31668,
-                    "high": 162.35609,
-                    "low": 162.26309,
-                    "close": 162.35249
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 162.34835,
-                    "high": 162.37572,
-                    "low": 162.32036,
-                    "close": 162.35923
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 162.36113,
@@ -2665,13 +2637,41 @@
                     "high": 162.82313,
                     "low": 162.75187,
                     "close": 162.81738
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 162.80283,
+                    "high": 162.85083,
+                    "low": 162.80283,
+                    "close": 162.83832
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 162.83446,
+                    "high": 162.89475,
+                    "low": 162.82489,
+                    "close": 162.88705
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 162.88449,
+                    "high": 162.89954,
+                    "low": 162.86586,
+                    "close": 162.86698
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 162.86803,
+                    "high": 162.90498,
+                    "low": 162.86501,
+                    "close": 162.90391
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151648+00:00"
+            "updated_at": "2026-12-31T17:25:32.004322+00:00"
         },
         {
             "symbol": "AUDUSD",
-            "price": 0.64932,
+            "price": 0.64808,
             "h4_trend": "BEARISH",
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
@@ -2690,44 +2690,16 @@
                 "swing_low": 0.64778
             },
             "m15_structure": {
-                "high_structure": "HH",
+                "high_structure": "LH",
                 "low_structure": "LL",
-                "bias": "MIXED",
-                "swing_high": 0.64985,
+                "bias": "BEARISH",
+                "swing_high": 0.64956,
                 "swing_low": 0.64778
             },
-            "rsi": 56.83323737163301,
-            "atr": 0.0006262768074683877,
+            "rsi": 44.04594447098955,
+            "atr": 0.0005968120538617847,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 0.64767,
-                    "high": 0.64804,
-                    "low": 0.64752,
-                    "close": 0.64767
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 0.64773,
-                    "high": 0.64779,
-                    "low": 0.64733,
-                    "close": 0.64734
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 0.64734,
-                    "high": 0.64765,
-                    "low": 0.64717,
-                    "close": 0.64718
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 0.6472,
-                    "high": 0.64764,
-                    "low": 0.6472,
-                    "close": 0.64762
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 0.64758,
@@ -3119,13 +3091,41 @@
                     "high": 0.64956,
                     "low": 0.64902,
                     "close": 0.64932
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 0.64935,
+                    "high": 0.64935,
+                    "low": 0.64883,
+                    "close": 0.64884
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 0.64886,
+                    "high": 0.64886,
+                    "low": 0.64808,
+                    "close": 0.64809
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 0.64813,
+                    "high": 0.6484,
+                    "low": 0.64795,
+                    "close": 0.64834
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 0.64835,
+                    "high": 0.6484,
+                    "low": 0.64807,
+                    "close": 0.64808
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151652+00:00"
+            "updated_at": "2026-12-31T17:25:32.004328+00:00"
         },
         {
             "symbol": "USDCAD",
-            "price": 1.44328,
+            "price": 1.44518,
             "h4_trend": "BULLISH",
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
@@ -3145,43 +3145,15 @@
             },
             "m15_structure": {
                 "high_structure": "LH",
-                "low_structure": "HL",
-                "bias": "MIXED",
+                "low_structure": "LL",
+                "bias": "BEARISH",
                 "swing_high": 1.4445,
-                "swing_low": 1.44227
+                "swing_low": 1.44207
             },
-            "rsi": 51.94258016107333,
-            "atr": 0.0009907715178004621,
+            "rsi": 64.175414747671,
+            "atr": 0.0009330139858840824,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 1.44235,
-                    "high": 1.44264,
-                    "low": 1.44202,
-                    "close": 1.44257
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 1.44253,
-                    "high": 1.44258,
-                    "low": 1.44208,
-                    "close": 1.44249
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 1.44246,
-                    "high": 1.44308,
-                    "low": 1.44211,
-                    "close": 1.44282
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 1.44285,
-                    "high": 1.44293,
-                    "low": 1.44235,
-                    "close": 1.44271
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 1.44268,
@@ -3573,13 +3545,41 @@
                     "high": 1.44333,
                     "low": 1.44218,
                     "close": 1.44328
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 1.44315,
+                    "high": 1.44419,
+                    "low": 1.44315,
+                    "close": 1.44388
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 1.44388,
+                    "high": 1.44453,
+                    "low": 1.44371,
+                    "close": 1.44451
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 1.44449,
+                    "high": 1.44476,
+                    "low": 1.44434,
+                    "close": 1.44465
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 1.44459,
+                    "high": 1.4452,
+                    "low": 1.44438,
+                    "close": 1.44518
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151657+00:00"
+            "updated_at": "2026-12-31T17:25:32.004333+00:00"
         },
         {
             "symbol": "USDCHF",
-            "price": 0.87339,
+            "price": 0.87391,
             "h4_trend": "BULLISH",
             "h1_trend": "BULLISH",
             "m15_trend": "BULLISH",
@@ -3598,44 +3598,16 @@
                 "swing_low": 0.86958
             },
             "m15_structure": {
-                "high_structure": "LH",
+                "high_structure": "HH",
                 "low_structure": "HL",
-                "bias": "MIXED",
-                "swing_high": 0.87201,
+                "bias": "BULLISH",
+                "swing_high": 0.87404,
                 "swing_low": 0.87021
             },
-            "rsi": 69.10726124860747,
-            "atr": 0.0008146784659402436,
+            "rsi": 68.95430990372924,
+            "atr": 0.0007457169313775496,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 0.86892,
-                    "high": 0.86928,
-                    "low": 0.86881,
-                    "close": 0.86923
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 0.86921,
-                    "high": 0.8696,
-                    "low": 0.86913,
-                    "close": 0.86958
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 0.86955,
-                    "high": 0.86981,
-                    "low": 0.8694,
-                    "close": 0.8697
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 0.86974,
-                    "high": 0.87015,
-                    "low": 0.86956,
-                    "close": 0.87007
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 0.87007,
@@ -4027,13 +3999,41 @@
                     "high": 0.87353,
                     "low": 0.87249,
                     "close": 0.87339
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 0.8734,
+                    "high": 0.8738,
+                    "low": 0.87331,
+                    "close": 0.87361
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 0.87356,
+                    "high": 0.87404,
+                    "low": 0.87343,
+                    "close": 0.87391
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 0.87393,
+                    "high": 0.87399,
+                    "low": 0.87346,
+                    "close": 0.87348
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 0.87351,
+                    "high": 0.87403,
+                    "low": 0.87351,
+                    "close": 0.87391
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151663+00:00"
+            "updated_at": "2026-12-31T17:25:32.004342+00:00"
         },
         {
             "symbol": "NZDUSD",
-            "price": 0.5337,
+            "price": 0.53256,
             "h4_trend": "BEARISH",
             "h1_trend": "BEARISH",
             "m15_trend": "BEARISH",
@@ -4058,38 +4058,10 @@
                 "swing_high": 0.5346,
                 "swing_low": 0.53331
             },
-            "rsi": 47.01203439363716,
-            "atr": 0.0005110904747997941,
+            "rsi": 34.20524283281243,
+            "atr": 0.0005033396246795952,
             "signal": "HOLD",
             "candles": [
-                {
-                    "datetime": "2026-12-31 01:15:00",
-                    "open": 0.5344,
-                    "high": 0.53447,
-                    "low": 0.53391,
-                    "close": 0.53397
-                },
-                {
-                    "datetime": "2026-12-31 01:30:00",
-                    "open": 0.53409,
-                    "high": 0.53409,
-                    "low": 0.53327,
-                    "close": 0.53329
-                },
-                {
-                    "datetime": "2026-12-31 01:45:00",
-                    "open": 0.53331,
-                    "high": 0.53353,
-                    "low": 0.53314,
-                    "close": 0.53331
-                },
-                {
-                    "datetime": "2026-12-31 02:00:00",
-                    "open": 0.53323,
-                    "high": 0.53399,
-                    "low": 0.53323,
-                    "close": 0.53362
-                },
                 {
                     "datetime": "2026-12-31 02:15:00",
                     "open": 0.53358,
@@ -4481,62 +4453,40 @@
                     "high": 0.534,
                     "low": 0.53355,
                     "close": 0.5337
+                },
+                {
+                    "datetime": "2026-12-31 16:15:00",
+                    "open": 0.53375,
+                    "high": 0.53375,
+                    "low": 0.53337,
+                    "close": 0.53343
+                },
+                {
+                    "datetime": "2026-12-31 16:30:00",
+                    "open": 0.53344,
+                    "high": 0.53344,
+                    "low": 0.53261,
+                    "close": 0.53263
+                },
+                {
+                    "datetime": "2026-12-31 16:45:00",
+                    "open": 0.53269,
+                    "high": 0.53288,
+                    "low": 0.53256,
+                    "close": 0.53282
+                },
+                {
+                    "datetime": "2026-12-31 17:00:00",
+                    "open": 0.53282,
+                    "high": 0.53294,
+                    "low": 0.53253,
+                    "close": 0.53256
                 }
             ],
-            "updated_at": "2026-12-31T16:19:26.151670+00:00"
+            "updated_at": "2026-12-31T17:25:32.004349+00:00"
         }
     ],
     "activity": [
-        {
-            "time": "2026-12-31T01:35:56.793168+00:00",
-            "category": "ANALYSIS",
-            "message": "USDCHF analysis: BUY | H1 BULLISH | M15 BULLISH"
-        },
-        {
-            "time": "2026-12-31T01:35:56.793174+00:00",
-            "category": "ANALYSIS",
-            "message": "NZDUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-31T05:49:59.170304+00:00",
-            "category": "INFO",
-            "message": "New market scan started."
-        },
-        {
-            "time": "2026-12-31T05:52:18.693423+00:00",
-            "category": "ANALYSIS",
-            "message": "BTCUSD analysis: BUY | H1 BULLISH | M15 BULLISH"
-        },
-        {
-            "time": "2026-12-31T05:52:18.693431+00:00",
-            "category": "ANALYSIS",
-            "message": "XAUUSD analysis: HOLD | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-31T05:52:18.693436+00:00",
-            "category": "ANALYSIS",
-            "message": "EURUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-31T05:52:18.693442+00:00",
-            "category": "ANALYSIS",
-            "message": "GBPUSD analysis: SELL | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-31T05:52:18.693446+00:00",
-            "category": "ANALYSIS",
-            "message": "USDJPY analysis: HOLD | H1 BULLISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-31T05:52:18.693454+00:00",
-            "category": "ANALYSIS",
-            "message": "AUDUSD analysis: HOLD | H1 BEARISH | M15 BEARISH"
-        },
-        {
-            "time": "2026-12-31T05:52:18.693459+00:00",
-            "category": "ANALYSIS",
-            "message": "USDCAD analysis: HOLD | H1 BULLISH | M15 BULLISH"
-        },
         {
             "time": "2026-12-31T05:52:18.693465+00:00",
             "category": "ANALYSIS",
@@ -4986,6 +4936,56 @@
             "time": "2026-12-31T16:19:26.151673+00:00",
             "category": "ANALYSIS",
             "message": "NZDUSD analysis: HOLD | H4 BEARISH | H1 BEARISH | M15 BEARISH | Structure H4 LH/LL H1 LH/LL M15 HH/LL"
+        },
+        {
+            "time": "2026-12-31T17:21:58.750327+00:00",
+            "category": "INFO",
+            "message": "New market scan started."
+        },
+        {
+            "time": "2026-12-31T17:25:32.004298+00:00",
+            "category": "ANALYSIS",
+            "message": "BTCUSD analysis: HOLD | H4 BEARISH | H1 BULLISH | M15 BULLISH | Structure H4 HH/HL H1 HH/HL M15 HH/LL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004306+00:00",
+            "category": "ANALYSIS",
+            "message": "XAUUSD analysis: HOLD | H4 BEARISH | H1 BEARISH | M15 BULLISH | Structure H4 LH/LL H1 LH/LL M15 HH/LL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004313+00:00",
+            "category": "ANALYSIS",
+            "message": "EURUSD analysis: HOLD | H4 BEARISH | H1 BEARISH | M15 BEARISH | Structure H4 LH/HL H1 HH/LL M15 LH/LL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004319+00:00",
+            "category": "ANALYSIS",
+            "message": "GBPUSD analysis: HOLD | H4 BEARISH | H1 BEARISH | M15 BEARISH | Structure H4 LH/LL H1 HH/LL M15 LH/LL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004325+00:00",
+            "category": "ANALYSIS",
+            "message": "USDJPY analysis: HOLD | H4 BULLISH | H1 BULLISH | M15 BULLISH | Structure H4 LH/HL H1 HH/HL M15 HH/HL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004331+00:00",
+            "category": "ANALYSIS",
+            "message": "AUDUSD analysis: HOLD | H4 BEARISH | H1 BEARISH | M15 BEARISH | Structure H4 LH/LL H1 LH/HL M15 LH/LL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004338+00:00",
+            "category": "ANALYSIS",
+            "message": "USDCAD analysis: HOLD | H4 BULLISH | H1 BULLISH | M15 BULLISH | Structure H4 HH/HL H1 HH/HL M15 LH/LL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004346+00:00",
+            "category": "ANALYSIS",
+            "message": "USDCHF analysis: HOLD | H4 BULLISH | H1 BULLISH | M15 BULLISH | Structure H4 HH/HL H1 HH/HL M15 HH/HL"
+        },
+        {
+            "time": "2026-12-31T17:25:32.004352+00:00",
+            "category": "ANALYSIS",
+            "message": "NZDUSD analysis: HOLD | H4 BEARISH | H1 BEARISH | M15 BEARISH | Structure H4 LH/LL H1 LH/LL M15 HH/LL"
         }
     ],
     "equity_history": [
@@ -5249,6 +5249,12 @@
         },
         {
             "time": "2026-12-31T16:19:26.151713+00:00",
+            "balance": 10046.68,
+            "floating_pnl": 0,
+            "equity": 10046.68
+        },
+        {
+            "time": "2026-12-31T17:25:32.004399+00:00",
             "balance": 10046.68,
             "floating_pnl": 0,
             "equity": 10046.68
