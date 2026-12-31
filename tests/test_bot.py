@@ -63,5 +63,24 @@ class ProfitProtectionTests(unittest.TestCase):
         self.assertGreaterEqual(data["positions"][0]["stop_loss"], 105.0)
 
 
+    def test_incomplete_candle_is_excluded(self):
+        from datetime import datetime, timezone
+        now = datetime(2026, 12, 31, 12, 22, tzinfo=timezone.utc)
+        candles = [
+            {"datetime": "2026-12-31 11:00:00", "close": 1.0},
+            {"datetime": "2026-12-31 12:00:00", "close": 2.0},
+            {"datetime": "2026-12-31 12:15:00", "close": 3.0},
+            {"datetime": "invalid", "close": 4.0},
+        ]
+        completed = bot.keep_completed_candles(candles, 15, now)
+        self.assertEqual([c["close"] for c in completed], [1.0, 2.0])
+
+    def test_candle_ending_exactly_now_is_completed(self):
+        from datetime import datetime, timezone
+        now = datetime(2026, 12, 31, 12, 15, tzinfo=timezone.utc)
+        candles = [{"datetime": "2026-12-31 12:00:00", "close": 1.0}]
+        self.assertEqual(len(bot.keep_completed_candles(candles, 15, now)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
