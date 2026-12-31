@@ -566,6 +566,7 @@ def update_market_data(data, results):
             data,
             result["symbol"] + " analysis: "
             + result["signal"]
+            + " | H4 " + result["h4_trend"]
             + " | H1 " + result["h1_trend"]
             + " | M15 " + result["m15_trend"],
             "ANALYSIS"
@@ -690,6 +691,7 @@ def run_cycle():
 
             print(
                 symbol,
+                "| H4:", result["h4_trend"],
                 "| H1:", result["h1_trend"],
                 "| M15:", result["m15_trend"],
                 "| RSI:", result["rsi"],
