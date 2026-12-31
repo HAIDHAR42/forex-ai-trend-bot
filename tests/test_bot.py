@@ -299,5 +299,47 @@ class ProfitProtectionTests(unittest.TestCase):
             self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
 
 
+    def test_long_intrabar_stop_is_detected_even_when_close_recovers(self):
+        data = {"balance": 1000.0, "positions": [self.position(1)], "trades": [], "activity": []}
+        candle = {"open": 100.0, "high": 105.0, "low": 89.0, "close": 101.0}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 101.0, "atr": 1.0, "candles": [candle]}], self.config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "STOP LOSS")
+        self.assertAlmostEqual(data["trades"][-1]["exit_price"], 90.0)
+
+    def test_long_intrabar_take_profit_is_detected_even_when_close_falls_back(self):
+        data = {"balance": 1000.0, "positions": [self.position(1)], "trades": [], "activity": []}
+        candle = {"open": 100.0, "high": 131.0, "low": 99.0, "close": 101.0}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 101.0, "atr": 1.0, "candles": [candle]}], self.config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "TAKE PROFIT")
+        self.assertAlmostEqual(data["trades"][-1]["exit_price"], 130.0)
+
+    def test_short_intrabar_stop_is_detected_even_when_close_recovers(self):
+        data = {"balance": 1000.0, "positions": [self.position(-1)], "trades": [], "activity": []}
+        candle = {"open": 100.0, "high": 111.0, "low": 95.0, "close": 99.0}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 99.0, "atr": 1.0, "candles": [candle]}], self.config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "STOP LOSS")
+        self.assertAlmostEqual(data["trades"][-1]["exit_price"], 110.0)
+
+    def test_short_intrabar_take_profit_is_detected_even_when_close_bounces(self):
+        data = {"balance": 1000.0, "positions": [self.position(-1)], "trades": [], "activity": []}
+        candle = {"open": 100.0, "high": 101.0, "low": 69.0, "close": 99.0}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 99.0, "atr": 1.0, "candles": [candle]}], self.config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "TAKE PROFIT")
+        self.assertAlmostEqual(data["trades"][-1]["exit_price"], 70.0)
+
+    def test_ambiguous_candle_assumes_stop_before_target(self):
+        data = {"balance": 1000.0, "positions": [self.position(1)], "trades": [], "activity": []}
+        config = dict(self.config, break_even_trigger_r=100.0, trailing_start_r=100.0)
+        candle = {"open": 100.0, "high": 131.0, "low": 89.0, "close": 100.0}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 100.0, "atr": 1.0, "candles": [candle]}], config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "STOP LOSS")
+        self.assertAlmostEqual(data["trades"][-1]["exit_price"], 90.0)
+
+
 if __name__ == "__main__":
     unittest.main()
