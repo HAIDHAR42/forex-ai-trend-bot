@@ -107,5 +107,38 @@ class ProfitProtectionTests(unittest.TestCase):
         self.assertEqual(structure["bias"], "BEARISH")
 
 
+    def test_daily_loss_guard_includes_floating_losses(self):
+        from datetime import datetime, timezone
+        data = {
+            "balance": 1000.0,
+            "positions": [{
+                "symbol": "EURUSD",
+                "floating_pnl": -31.0,
+                "floating_pnl_currency": "USD",
+            }],
+            "trades": [],
+            "activity": [],
+        }
+        config = {"daily_loss_limit_pct": 3.0}
+        self.assertTrue(bot.daily_loss_limit_reached(data, config))
+
+    def test_daily_loss_guard_combines_realized_and_floating_losses(self):
+        data = {
+            "balance": 980.0,
+            "positions": [{
+                "symbol": "EURUSD",
+                "floating_pnl": -11.0,
+                "floating_pnl_currency": "USD",
+            }],
+            "trades": [{
+                "profit": -20.0,
+                "time": bot.now(),
+            }],
+            "activity": [],
+        }
+        config = {"daily_loss_limit_pct": 3.0}
+        self.assertTrue(bot.daily_loss_limit_reached(data, config))
+
+
 if __name__ == "__main__":
     unittest.main()
