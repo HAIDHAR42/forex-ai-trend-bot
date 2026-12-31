@@ -187,11 +187,13 @@ class ProfitProtectionTests(unittest.TestCase):
             "rsi": 40.0, "signal": "HOLD", "candles": [],
         }
 
-        with patch.object(bot, "load_config", return_value=config), \\
-             patch.object(bot, "load_data", return_value=data), \\
-             patch.object(bot, "analyze_market", return_value=result), \\
-             patch.object(bot, "save_data") as save_data, \\
-             patch.dict("os.environ", {"TWELVE_DATA_API_KEY": "test-key"}):
+        with (
+            patch.object(bot, "load_config", return_value=config),
+            patch.object(bot, "load_data", return_value=data),
+            patch.object(bot, "analyze_market", return_value=result),
+            patch.object(bot, "save_data") as save_data,
+            patch.dict("os.environ", {"TWELVE_DATA_API_KEY": "test-key"}),
+        ):
             bot.run_cycle()
 
         saved = save_data.call_args.args[0]
