@@ -1,10 +1,9 @@
-
 name: Forex AI Trend Bot
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "3,18,33,48 * * * *"
 
 permissions:
   contents: write
@@ -44,4 +43,3 @@ jobs:
           git add paper_data.json
           git diff --cached --quiet || git commit -m "Update paper trading data"
           git push
-          
