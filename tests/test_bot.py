@@ -217,5 +217,87 @@ class ProfitProtectionTests(unittest.TestCase):
         self.assertEqual(structure["bias"], "MIXED")
 
 
+    def test_confirmed_signal_requires_all_three_bullish_timeframes_and_structure(self):
+        bullish = {"bias": "BULLISH"}
+        args = {
+            "h4_trend": "BULLISH",
+            "h1_trend": "BULLISH",
+            "m15_trend": "BULLISH",
+            "h4_structure": bullish,
+            "h1_structure": bullish,
+            "m15_structure": bullish,
+            "rsi": 58.0,
+            "atr": 0.001,
+            "minimum_rsi_buy": 52,
+            "breakout_buy": True,
+        }
+        self.assertEqual(bot.select_confirmed_signal(**args), "BUY")
+
+        for field, value in (
+            ("h4_trend", "BEARISH"),
+            ("h1_trend", "SIDEWAYS"),
+            ("m15_trend", "BEARISH"),
+            ("h4_structure", {"bias": "MIXED"}),
+            ("h1_structure", {"bias": "BEARISH"}),
+            ("m15_structure", {"bias": "MIXED"}),
+        ):
+            changed = dict(args)
+            changed[field] = value
+            self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
+
+    def test_confirmed_signal_requires_all_three_bearish_timeframes_and_structure(self):
+        bearish = {"bias": "BEARISH"}
+        args = {
+            "h4_trend": "BEARISH",
+            "h1_trend": "BEARISH",
+            "m15_trend": "BEARISH",
+            "h4_structure": bearish,
+            "h1_structure": bearish,
+            "m15_structure": bearish,
+            "rsi": 42.0,
+            "atr": 0.001,
+            "maximum_rsi_sell": 48,
+            "breakout_sell": True,
+        }
+        self.assertEqual(bot.select_confirmed_signal(**args), "SELL")
+
+        for field, value in (
+            ("h4_trend", "BULLISH"),
+            ("h1_trend", "SIDEWAYS"),
+            ("m15_trend", "BULLISH"),
+            ("h4_structure", {"bias": "MIXED"}),
+            ("h1_structure", {"bias": "BULLISH"}),
+            ("m15_structure", {"bias": "MIXED"}),
+        ):
+            changed = dict(args)
+            changed[field] = value
+            self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
+
+    def test_confirmed_signal_blocks_missing_breakout_rsi_or_atr(self):
+        bullish = {"bias": "BULLISH"}
+        args = {
+            "h4_trend": "BULLISH",
+            "h1_trend": "BULLISH",
+            "m15_trend": "BULLISH",
+            "h4_structure": bullish,
+            "h1_structure": bullish,
+            "m15_structure": bullish,
+            "rsi": 58.0,
+            "atr": 0.001,
+            "minimum_rsi_buy": 52,
+            "breakout_buy": True,
+        }
+        for field, value in (
+            ("breakout_buy", False),
+            ("rsi", None),
+            ("rsi", 49.0),
+            ("atr", None),
+            ("atr", 0.0),
+        ):
+            changed = dict(args)
+            changed[field] = value
+            self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
+
+
 if __name__ == "__main__":
     unittest.main()
