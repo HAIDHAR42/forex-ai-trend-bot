@@ -82,5 +82,30 @@ class ProfitProtectionTests(unittest.TestCase):
         self.assertEqual(len(bot.keep_completed_candles(candles, 15, now)), 1)
 
 
+    def test_market_structure_detects_higher_highs_and_higher_lows(self):
+        candles = [{"high": 9.0, "low": 6.0} for _ in range(18)]
+        for index, value in [(3, 12.0), (8, 13.0), (13, 14.0)]:
+            candles[index]["high"] = value
+        for index, value in [(5, 3.0), (10, 4.0), (15, 5.0)]:
+            candles[index]["low"] = value
+
+        structure = bot.analyze_market_structure(candles)
+        self.assertEqual(structure["high_structure"], "HH")
+        self.assertEqual(structure["low_structure"], "HL")
+        self.assertEqual(structure["bias"], "BULLISH")
+
+    def test_market_structure_detects_lower_highs_and_lower_lows(self):
+        candles = [{"high": 9.0, "low": 6.0} for _ in range(18)]
+        for index, value in [(3, 14.0), (8, 13.0), (13, 12.0)]:
+            candles[index]["high"] = value
+        for index, value in [(5, 3.0), (10, 2.0), (15, 1.0)]:
+            candles[index]["low"] = value
+
+        structure = bot.analyze_market_structure(candles)
+        self.assertEqual(structure["high_structure"], "LH")
+        self.assertEqual(structure["low_structure"], "LL")
+        self.assertEqual(structure["bias"], "BEARISH")
+
+
 if __name__ == "__main__":
     unittest.main()
