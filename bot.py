@@ -500,6 +500,9 @@ def close_position(data, position, price, reason, market_prices):
 def manage_positions(data, market_results, config):
     prices = {item["symbol"]: item["price"] for item in market_results}
     atrs = {item["symbol"]: item.get("atr") for item in market_results}
+    market_results_by_symbol = {
+        item["symbol"]: item for item in market_results
+    }
 
     for position in data["positions"][:]:
         symbol = position["symbol"]
@@ -523,14 +526,22 @@ def manage_positions(data, market_results, config):
         position.setdefault("trailing_stop_active", False)
         position.setdefault("max_favorable_price", entry)
 
+        candle = (market_results_by_symbol[symbol].get("candles") or [])
+        last_candle = candle[-1] if candle else {}
+        candle_high = float(last_candle.get("high", price))
+        candle_low = float(last_candle.get("low", price))
+        candle_open = float(last_candle.get("open", price))
+
+        # Use the completed M15 candle's favorable extreme for protection.
+        # The close alone can hide an intrabar move that reached a stop/target.
         if direction == 1:
             position["max_favorable_price"] = max(
-                float(position["max_favorable_price"]), price
+                float(position["max_favorable_price"]), candle_high
             )
             favorable_distance = position["max_favorable_price"] - entry
         else:
             position["max_favorable_price"] = min(
-                float(position["max_favorable_price"]), price
+                float(position["max_favorable_price"]), candle_low
             )
             favorable_distance = entry - position["max_favorable_price"]
 
@@ -568,8 +579,10 @@ def manage_positions(data, market_results, config):
 
         stop = float(position["stop_loss"])
         target = float(position["take_profit"])
-        stop_hit = price <= stop if direction == 1 else price >= stop
-        target_hit = price >= target if direction == 1 else price <= target
+        # Use the completed candle range to detect intrabar exits. If both
+        # stop and target were touched in one candle, assume the stop first.
+        stop_hit = candle_low <= stop if direction == 1 else candle_high >= stop
+        target_hit = candle_high >= target if direction == 1 else candle_low <= target
 
         if stop_hit:
             if position.get("trailing_stop_active"):
@@ -578,9 +591,11 @@ def manage_positions(data, market_results, config):
                 reason = "BREAK-EVEN STOP"
             else:
                 reason = "STOP LOSS"
-            # If price gaps through the stop, simulate the worse current
-            # market price rather than granting an impossible stop fill.
-            fill_price = min(price, stop) if direction == 1 else max(price, stop)
+            # A gap through the stop fills at the candle open when worse.
+            if direction == 1:
+                fill_price = min(candle_open, stop)
+            else:
+                fill_price = max(candle_open, stop)
             close_position(data, position, fill_price, reason, prices)
         elif target_hit:
             close_position(data, position, target, "TAKE PROFIT", prices)
