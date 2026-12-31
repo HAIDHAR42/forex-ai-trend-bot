@@ -480,7 +480,10 @@ def manage_positions(data, market_results, config):
                 reason = "BREAK-EVEN STOP"
             else:
                 reason = "STOP LOSS"
-            close_position(data, position, stop, reason, prices)
+            # If price gaps through the stop, simulate the worse current
+            # market price rather than granting an impossible stop fill.
+            fill_price = min(price, stop) if direction == 1 else max(price, stop)
+            close_position(data, position, fill_price, reason, prices)
         elif target_hit:
             close_position(data, position, target, "TAKE PROFIT", prices)
 def open_position(data, result, config):
