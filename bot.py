@@ -825,13 +825,16 @@ def run_cycle():
     update_market_data(data, results)
     manage_positions(data, results, config)
 
+    # Refresh mark-to-market P/L before evaluating the daily drawdown guard.
+    # This prevents the guard from relying on the previous scan's stale values.
+    update_floating_pnl(data, results)
+
     if daily_loss_limit_reached(data, config):
         print("DAILY LOSS PROTECTION ACTIVE")
     else:
         for result in results:
             open_position(data, result, config)
 
-    update_floating_pnl(data, results)
     record_equity(data)
     save_data(data)
 
