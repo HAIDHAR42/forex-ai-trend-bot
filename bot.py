@@ -258,9 +258,20 @@ def analyze_market_structure(candles, left=2, right=2, lookback=80):
     low_label = "UNCONFIRMED"
 
     if len(highs) >= 2:
-        high_label = "HH" if highs[-1][1] > highs[-2][1] else "LH"
+        if highs[-1][1] > highs[-2][1]:
+            high_label = "HH"
+        elif highs[-1][1] < highs[-2][1]:
+            high_label = "LH"
+        else:
+            high_label = "EQ"
+
     if len(lows) >= 2:
-        low_label = "HL" if lows[-1][1] > lows[-2][1] else "LL"
+        if lows[-1][1] > lows[-2][1]:
+            low_label = "HL"
+        elif lows[-1][1] < lows[-2][1]:
+            low_label = "LL"
+        else:
+            low_label = "EL"
 
     if high_label == "HH" and low_label == "HL":
         bias = "BULLISH"
