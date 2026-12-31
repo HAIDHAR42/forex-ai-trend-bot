@@ -16,16 +16,18 @@
   "ema_fast": 50,
   "ema_slow": 200,
   "rsi_period": 14,
-  "minimum_rsi_buy": 52,
-  "maximum_rsi_sell": 48,
+  "minimum_rsi_buy": 50,
+  "maximum_rsi_sell": 50,
   "risk_per_trade_pct": 0.5,
   "max_open_positions": 2,
   "stop_loss_atr_multiplier": 1.5,
   "take_profit_atr_multiplier": 3,
   "paper_trading_only": true,
   "daily_loss_limit_pct": 3,
-  "breakout_lookback": 10,
+  "breakout_lookback": 5,
   "break_even_trigger_r": 1,
   "trailing_start_r": 1.5,
-  "trailing_atr_multiplier": 1
+  "trailing_atr_multiplier": 1,
+  "maximum_rsi_buy": 68,
+  "minimum_rsi_sell": 32
 }
