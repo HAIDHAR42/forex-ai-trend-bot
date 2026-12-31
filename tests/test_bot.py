@@ -140,5 +140,67 @@ class ProfitProtectionTests(unittest.TestCase):
         self.assertTrue(bot.daily_loss_limit_reached(data, config))
 
 
+    def test_run_cycle_refreshes_floating_pnl_before_daily_guard(self):
+        from unittest.mock import patch
+
+        data = {
+            "balance": 1000.0,
+            "positions": [{
+                "symbol": "EURUSD",
+                "direction": 1,
+                "entry_price": 100.0,
+                "quantity": 1.0,
+                "stop_loss": 50.0,
+                "take_profit": 150.0,
+                "initial_risk_distance": 50.0,
+                "break_even_activated": False,
+                "trailing_stop_active": False,
+                "max_favorable_price": 100.0,
+                "floating_pnl": 0.0,
+                "floating_pnl_currency": "USD",
+            }],
+            "trades": [],
+            "activity": [],
+            "markets": [],
+            "equity_history": [],
+        }
+        config = {
+            "starting_balance_usd": 1000.0,
+            "symbols": ["EURUSD"],
+            "paper_trading_only": True,
+            "daily_loss_limit_pct": 1.0,
+            "max_open_positions": 2,
+            "risk_per_trade_pct": 0.5,
+            "stop_loss_atr_multiplier": 1.5,
+            "take_profit_atr_multiplier": 3.0,
+            "break_even_trigger_r": 1.0,
+            "trailing_start_r": 1.5,
+            "trailing_atr_multiplier": 1.0,
+        }
+        result = {
+            "symbol": "EURUSD", "price": 70.0, "atr": 1.0,
+            "h4_trend": "BEARISH", "h1_trend": "BEARISH",
+            "m15_trend": "BEARISH",
+            "h4_structure": {"high_structure": "LH", "low_structure": "LL"},
+            "h1_structure": {"high_structure": "LH", "low_structure": "LL"},
+            "m15_structure": {"high_structure": "LH", "low_structure": "LL"},
+            "rsi": 40.0, "signal": "HOLD", "candles": [],
+        }
+
+        with patch.object(bot, "load_config", return_value=config), \\
+             patch.object(bot, "load_data", return_value=data), \\
+             patch.object(bot, "analyze_market", return_value=result), \\
+             patch.object(bot, "save_data") as save_data, \\
+             patch.dict("os.environ", {"TWELVE_DATA_API_KEY": "test-key"}):
+            bot.run_cycle()
+
+        saved = save_data.call_args.args[0]
+        self.assertEqual(saved["positions"][0]["floating_pnl"], -30.0)
+        self.assertTrue(any(
+            "Daily loss limit reached" in item["message"]
+            for item in saved["activity"]
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
