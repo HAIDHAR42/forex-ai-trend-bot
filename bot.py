@@ -322,12 +322,19 @@ def select_confirmed_signal(
     m15_structure,
     rsi,
     atr,
-    minimum_rsi_buy=52,
-    maximum_rsi_sell=48,
+    minimum_rsi_buy=50,
+    maximum_rsi_buy=68,
+    minimum_rsi_sell=32,
+    maximum_rsi_sell=50,
     breakout_buy=False,
     breakout_sell=False,
 ):
-    """Return BUY/SELL only when all timeframe and structure filters agree."""
+    """Use H4/H1 trend alignment, structure context and M15 confirmation.
+
+    A clean M15 structure can confirm an entry without requiring a fresh
+    10-candle breakout. If M15 structure is mixed, a confirmed breakout is
+    still required. Higher-timeframe structure must not oppose the trade.
+    """
     if rsi is None or atr is None or float(atr) <= 0:
         return "HOLD"
 
@@ -335,19 +342,27 @@ def select_confirmed_signal(
     if any(not isinstance(item, dict) for item in structures):
         return "HOLD"
 
+    h4_bias = h4_structure.get("bias")
+    h1_bias = h1_structure.get("bias")
+    m15_bias = m15_structure.get("bias")
+
     if (
         h4_trend == h1_trend == m15_trend == "BULLISH"
-        and all(item.get("bias") == "BULLISH" for item in structures)
-        and float(rsi) >= float(minimum_rsi_buy)
-        and breakout_buy is True
+        and h4_bias == "BULLISH"
+        and h1_bias in ("BULLISH", "MIXED")
+        and m15_bias in ("BULLISH", "MIXED")
+        and float(minimum_rsi_buy) <= float(rsi) <= float(maximum_rsi_buy)
+        and (m15_bias == "BULLISH" or breakout_buy is True)
     ):
         return "BUY"
 
     if (
         h4_trend == h1_trend == m15_trend == "BEARISH"
-        and all(item.get("bias") == "BEARISH" for item in structures)
-        and float(rsi) <= float(maximum_rsi_sell)
-        and breakout_sell is True
+        and h4_bias == "BEARISH"
+        and h1_bias in ("BEARISH", "MIXED")
+        and m15_bias in ("BEARISH", "MIXED")
+        and float(minimum_rsi_sell) <= float(rsi) <= float(maximum_rsi_sell)
+        and (m15_bias == "BEARISH" or breakout_sell is True)
     ):
         return "SELL"
 
@@ -402,8 +417,10 @@ def analyze_market(symbol, config, api_key):
         m15_structure=m15_structure,
         rsi=rsi,
         atr=atr,
-        minimum_rsi_buy=float(config.get("minimum_rsi_buy", 52)),
-        maximum_rsi_sell=float(config.get("maximum_rsi_sell", 48)),
+        minimum_rsi_buy=float(config.get("minimum_rsi_buy", 50)),
+        maximum_rsi_buy=float(config.get("maximum_rsi_buy", 68)),
+        minimum_rsi_sell=float(config.get("minimum_rsi_sell", 32)),
+        maximum_rsi_sell=float(config.get("maximum_rsi_sell", 50)),
         breakout_buy=breakout_buy,
         breakout_sell=breakout_sell,
     )
