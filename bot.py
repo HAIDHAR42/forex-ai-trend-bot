@@ -3,7 +3,7 @@ import json
 import os
 import time
 import requests
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 CONFIG_FILE = "config.json"
 DATA_FILE = "paper_data.json"
@@ -238,12 +238,43 @@ def analyze_trend(candles, config):
     return "SIDEWAYS"
 
 
+def keep_completed_candles(candles, interval_minutes, current_time=None):
+    """Drop the currently-forming candle so signals use closed bars only."""
+    current_time = current_time or datetime.now(timezone.utc)
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(tzinfo=timezone.utc)
+
+    completed = []
+    duration = timedelta(minutes=interval_minutes)
+
+    for candle in candles:
+        try:
+            candle_time = datetime.fromisoformat(
+                str(candle["datetime"]).replace("Z", "+00:00")
+            )
+            if candle_time.tzinfo is None:
+                candle_time = candle_time.replace(tzinfo=timezone.utc)
+            if candle_time + duration <= current_time:
+                completed.append(candle)
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    return completed
+
+
 def analyze_market(symbol, config, api_key):
     # Three-timeframe confirmation: H4 establishes the macro bias,
     # H1 confirms direction, and M15 provides the entry setup.
-    h4 = fetch_candles(symbol, "4h", api_key)
-    h1 = fetch_candles(symbol, "1h", api_key)
-    m15 = fetch_candles(symbol, "15min", api_key)
+    h4 = keep_completed_candles(fetch_candles(symbol, "4h", api_key), 240)
+    h1 = keep_completed_candles(fetch_candles(symbol, "1h", api_key), 60)
+    m15 = keep_completed_candles(fetch_candles(symbol, "15min", api_key), 15)
+
+    required_bars = int(config["ema_slow"])
+    if min(len(h4), len(h1), len(m15)) < required_bars:
+        raise ValueError(
+            symbol + " has insufficient completed candles for EMA "
+            + str(required_bars)
+        )
 
     h4_trend = analyze_trend(h4, config)
     h1_trend = analyze_trend(h1, config)
