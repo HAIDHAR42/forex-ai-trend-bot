@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080e1b">
-<title>Forex AI Trading Terminal V2.1</title>
+<title>Forex AI Trading Terminal V3.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080e1b;color:#eaf2ff;font-family:Arial,sans-serif;padding:17px}
 header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}.logo{font-size:22px;font-weight:800;color:#43e6b5}
@@ -23,7 +23,7 @@ button{border:0;background:#43e6b5;color:#07131e;padding:12px 17px;border-radius
 </style>
 </head>
 <body>
-<header><div><div class="logo">⚡ FOREX AI</div><div class="sub">INTELLIGENT TRADING TERMINAL V2.1</div></div><div class="status"><span class="dot"></span>PAPER MODE ACTIVE · NO LIVE ORDERS</div></header>
+<header><div><div class="logo">⚡ FOREX AI</div><div class="sub">INTELLIGENT TRADING TERMINAL V3.0</div></div><div class="status"><span class="dot"></span>PAPER MODE ACTIVE · NO LIVE ORDERS</div></header>
 <div class="section">ACCOUNT PERFORMANCE</div>
 <div class="grid">
 <div class="card"><p>ACCOUNT BALANCE</p><h2 id="balance">--</h2></div>
@@ -37,14 +37,14 @@ button{border:0;background:#43e6b5;color:#07131e;padding:12px 17px;border-radius
 <div class="card"><p>LOSING TRADES</p><h2 id="losses">0</h2></div>
 </div>
 <div class="section">AI MARKET INTELLIGENCE</div><div class="panel"><div class="scanner"><div class="brain">🧠</div><div><strong>AI MARKET SCANNER</strong><div class="sub" id="scanner">Waiting for market data...</div></div></div><div class="scanline"><div></div></div></div>
-<div class="section">MARKET WATCH · ALL CONFIGURED MARKETS</div><div class="panel"><table><thead><tr><th>MARKET</th><th>PRICE</th><th>H1 TREND</th><th>M15 TREND</th><th>RSI</th><th>SIGNAL</th></tr></thead><tbody id="markets"><tr><td colspan="6">Waiting for market data</td></tr></tbody></table></div>
+<div class="section">MARKET WATCH · H4 / H1 / M15 CONFIRMATION</div><div class="panel"><table><thead><tr><th>MARKET</th><th>PRICE</th><th>H4 TREND</th><th>H1 TREND</th><th>M15 TREND</th><th>RSI</th><th>SIGNAL</th></tr></thead><tbody id="markets"><tr><td colspan="6">Waiting for market data</td></tr></tbody></table></div>
 <div class="section">WEEKLY PERFORMANCE · MONDAY TO SUNDAY (UTC)</div>
 <div class="grid"><div class="card"><p>THIS WEEK REALIZED P/L</p><h2 id="weeklyPnl">--</h2></div><div class="card"><p>THIS WEEK CLOSED TRADES</p><h2 id="weeklyClosed">0</h2></div><div class="card"><p>THIS WEEK WIN RATE</p><h2 id="weeklyRate">--</h2></div></div>
 <div class="section">ACCOUNT EQUITY HISTORY</div><div class="panel"><div class="sub">Recorded equity snapshots from paper_data.json</div><div class="chart" id="chart"><div class="sub">No chart data yet</div></div></div>
-<div class="section">OPEN POSITIONS</div><div class="panel"><table><thead><tr><th>MARKET</th><th>TYPE</th><th>ENTRY</th><th>CURRENT</th><th>STOP LOSS</th><th>TAKE PROFIT</th><th>FLOATING P/L</th></tr></thead><tbody id="positions"><tr><td colspan="7">No open positions</td></tr></tbody></table></div>
+<div class="section">OPEN POSITIONS</div><div class="panel"><table><thead><tr><th>MARKET</th><th>TYPE</th><th>ENTRY</th><th>CURRENT</th><th>STOP LOSS</th><th>TAKE PROFIT</th><th>PROTECTION</th><th>FLOATING P/L</th></tr></thead><tbody id="positions"><tr><td colspan="8">No open positions</td></tr></tbody></table></div>
 <div class="section">CLOSED TRADE HISTORY</div><div class="panel"><table><thead><tr><th>MARKET</th><th>TYPE</th><th>ENTRY</th><th>EXIT</th><th>PROFIT / LOSS</th><th>REASON</th><th>TIME (UTC)</th></tr></thead><tbody id="history"><tr><td colspan="7">No closed trades yet</td></tr></tbody></table></div>
 <div class="panel"><div class="sub">LAST BOT DATA UPDATE</div><strong id="updated">Waiting...</strong><br><br><button onclick="loadData()">↻ REFRESH DATA</button><p class="sub" id="message">Connecting to bot data...</p></div>
-<footer>FOREX AI TREND BOT · V2.1 · PAPER TRADING ONLY</footer>
+<footer>FOREX AI TREND BOT · V3.0 · PAPER TRADING ONLY</footer>
 <script>
 const $=id=>document.getElementById(id);
 const num=v=>v===null||v===undefined||v===""?null:(Number.isFinite(Number(v))?Number(v):null);
@@ -61,8 +61,8 @@ const positions=Array.isArray(data.positions)?data.positions:[],trades=Array.isA
 $("balance").textContent=money(balance);$("equity").textContent=money(equity);$("floating").textContent=money(floating);$("floating").className=floating>=0?"green":"red";$("pnl").textContent=money(total);$("pnl").className=total>=0?"green":"red";$("open").textContent=positions.length;$("closed").textContent=closed.length;$("wins").textContent=wins;$("losses").textContent=losses;$("rate").textContent=profits.length?(wins/profits.length*100).toFixed(1)+"%":"--";
 const start=weekStart(),weekly=closed.filter(t=>{const d=tradeTime(t);return d&&d>=start;}),wp=weekly.map(t=>Number(t.profit)),wtotal=wp.reduce((a,b)=>a+b,0),wwins=wp.filter(v=>v>0).length;
 $("weeklyPnl").textContent=money(wtotal);$("weeklyPnl").className=wtotal>=0?"green":"red";$("weeklyClosed").textContent=weekly.length;$("weeklyRate").textContent=weekly.length?(wwins/weekly.length*100).toFixed(1)+"%":"--";
-const markets=Array.isArray(data.markets)?data.markets:[];$("markets").innerHTML=markets.map(m=>'<tr><td>'+esc(m.symbol)+'</td><td>'+esc(m.price)+'</td><td>'+esc(m.h1_trend)+'</td><td>'+esc(m.m15_trend)+'</td><td>'+esc(num(m.rsi)===null?"--":Number(m.rsi).toFixed(1))+'</td><td class="'+(m.signal==="BUY"?"green":m.signal==="SELL"?"red":"")+'">'+esc(m.signal)+'</td></tr>').join("")||'<tr><td colspan="6">No market data yet</td></tr>';
-$("positions").innerHTML=positions.map(p=>'<tr><td>'+esc(p.symbol)+'</td><td>'+esc(side(p))+'</td><td>'+esc(p.entry_price)+'</td><td>'+esc(p.current_price)+'</td><td>'+esc(p.stop_loss)+'</td><td>'+esc(p.take_profit)+'</td><td class="'+((num(p.floating_pnl)||0)>=0?"green":"red")+'">'+money(p.floating_pnl)+'</td></tr>').join("")||'<tr><td colspan="7">No open positions</td></tr>';
+const markets=Array.isArray(data.markets)?data.markets:[];$("markets").innerHTML=markets.map(m=>'<tr><td>'+esc(m.symbol)+'</td><td>'+esc(m.price)+'</td><td>'+esc(m.h4_trend)+'</td><td>'+esc(m.h1_trend)+'</td><td>'+esc(m.m15_trend)+'</td><td>'+esc(num(m.rsi)===null?"--":Number(m.rsi).toFixed(1))+'</td><td class="'+(m.signal==="BUY"?"green":m.signal==="SELL"?"red":"")+'">'+esc(m.signal)+'</td></tr>').join("")||'<tr><td colspan="6">No market data yet</td></tr>';
+$("positions").innerHTML=positions.map(p=>'<tr><td>'+esc(p.symbol)+'</td><td>'+esc(side(p))+'</td><td>'+esc(p.entry_price)+'</td><td>'+esc(p.current_price)+'</td><td>'+esc(p.stop_loss)+'</td><td>'+esc(p.take_profit)+'</td><td>'+esc(p.trailing_stop_active?'TRAILING':(p.break_even_activated?'BREAK-EVEN':'UNPROTECTED'))+'</td><td class="'+((num(p.floating_pnl)||0)>=0?"green":"red")+'">'+money(p.floating_pnl)+'</td></tr>').join("")||'<tr><td colspan="7">No open positions</td></tr>';
 $("history").innerHTML=[...closed].reverse().slice(0,50).map(t=>{const p=Number(t.profit),dt=tradeTime(t);return '<tr><td>'+esc(t.symbol)+'</td><td>'+esc(t.action)+'</td><td>'+esc(t.entry_price)+'</td><td>'+esc(t.exit_price)+'</td><td class="'+(p>=0?"green":"red")+'">'+money(p)+'</td><td>'+esc(t.reason)+'</td><td>'+esc(dt?dt.toLocaleString("en-GB",{timeZone:"UTC"}):t.time)+'</td></tr>';}).join("")||'<tr><td colspan="7">No closed trades yet</td></tr>';
 drawChart(data.equity_history);$("scanner").textContent="Connected · "+markets.length+" markets · "+positions.length+" open positions · "+closed.length+" closed trades";$("updated").textContent=data.last_update?new Date(data.last_update).toLocaleString():"Not recorded";$("message").textContent="Connected to paper_data.json · Auto refresh every 30 seconds";
 }catch(error){$("message").textContent="Data connection: "+error.message;$("scanner").textContent="Waiting for bot data";}}
