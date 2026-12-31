@@ -2,6 +2,9 @@ name: Forex AI Trend Bot
 
 on:
   workflow_dispatch:
+  schedule:
+    # Run every 15 minutes, offset from common quarter-hour boundaries (UTC).
+    - cron: "7,22,37,52 * * * *"
 
 permissions:
   contents: write
