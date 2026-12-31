@@ -1,0 +1,67 @@
+import unittest
+
+import bot
+
+
+class ProfitProtectionTests(unittest.TestCase):
+    def setUp(self):
+        self.config = {
+            "break_even_trigger_r": 1.0,
+            "trailing_start_r": 1.5,
+            "trailing_atr_multiplier": 1.0,
+        }
+
+    def position(self, direction):
+        if direction == 1:
+            return {
+                "symbol": "EURUSD", "direction": 1, "entry_price": 100.0,
+                "quantity": 1.0, "stop_loss": 90.0, "take_profit": 130.0,
+                "current_price": 100.0, "floating_pnl": 0.0,
+            }
+        return {
+            "symbol": "EURUSD", "direction": -1, "entry_price": 100.0,
+            "quantity": 1.0, "stop_loss": 110.0, "take_profit": 70.0,
+            "current_price": 100.0, "floating_pnl": 0.0,
+        }
+
+    def test_long_moves_to_break_even_then_trails_and_locks_profit(self):
+        data = {"balance": 1000.0, "positions": [self.position(1)], "trades": [], "activity": []}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 110.0, "atr": 3.0}], self.config)
+        p = data["positions"][0]
+        self.assertTrue(p["break_even_activated"])
+        self.assertEqual(p["stop_loss"], 100.0)
+
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 115.0, "atr": 3.0}], self.config)
+        p = data["positions"][0]
+        self.assertTrue(p["trailing_stop_active"])
+        self.assertEqual(p["stop_loss"], 112.0)
+
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 111.0, "atr": 3.0}], self.config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "TRAILING STOP")
+        self.assertAlmostEqual(data["trades"][-1]["profit"], 12.0)
+
+    def test_short_moves_stop_down_only_and_protects_profit(self):
+        data = {"balance": 1000.0, "positions": [self.position(-1)], "trades": [], "activity": []}
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 90.0, "atr": 3.0}], self.config)
+        self.assertEqual(data["positions"][0]["stop_loss"], 100.0)
+
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 85.0, "atr": 3.0}], self.config)
+        p = data["positions"][0]
+        self.assertTrue(p["trailing_stop_active"])
+        self.assertEqual(p["stop_loss"], 88.0)
+
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 89.0, "atr": 3.0}], self.config)
+        self.assertEqual(len(data["positions"]), 0)
+        self.assertEqual(data["trades"][-1]["reason"], "TRAILING STOP")
+        self.assertAlmostEqual(data["trades"][-1]["profit"], 12.0)
+
+    def test_old_position_is_migrated_without_loosening_stop(self):
+        data = {"balance": 1000.0, "positions": [self.position(1)], "trades": [], "activity": []}
+        data["positions"][0]["stop_loss"] = 105.0
+        bot.manage_positions(data, [{"symbol": "EURUSD", "price": 106.0, "atr": 2.0}], self.config)
+        self.assertGreaterEqual(data["positions"][0]["stop_loss"], 105.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
