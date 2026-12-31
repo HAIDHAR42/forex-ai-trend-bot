@@ -239,9 +239,13 @@ def analyze_trend(candles, config):
 
 
 def analyze_market(symbol, config, api_key):
+    # Three-timeframe confirmation: H4 establishes the macro bias,
+    # H1 confirms direction, and M15 provides the entry setup.
+    h4 = fetch_candles(symbol, "4h", api_key)
     h1 = fetch_candles(symbol, "1h", api_key)
     m15 = fetch_candles(symbol, "15min", api_key)
 
+    h4_trend = analyze_trend(h4, config)
     h1_trend = analyze_trend(h1, config)
     m15_trend = analyze_trend(m15, config)
 
@@ -250,26 +254,38 @@ def analyze_market(symbol, config, api_key):
     atr = calculate_atr(m15, 14)
     price = closes[-1]
 
-    signal = "HOLD"
+    # Require a confirmed close outside the previous 10 completed M15 candles.
+    lookback = int(config.get("breakout_lookback", 10))
+    prior = m15[-(lookback + 1):-1]
+    breakout_buy = len(prior) == lookback and price > max(c["high"] for c in prior)
+    breakout_sell = len(prior) == lookback and price < min(c["low"] for c in prior)
 
-    if rsi is not None and atr is not None:
+    signal = "HOLD"
+    buy_rsi = float(config.get("minimum_rsi_buy", 52))
+    sell_rsi = float(config.get("maximum_rsi_sell", 48))
+
+    if rsi is not None and atr is not None and atr > 0:
         if (
-            h1_trend == "BULLISH"
+            h4_trend == "BULLISH"
+            and h1_trend == "BULLISH"
             and m15_trend == "BULLISH"
-            and rsi >= config["minimum_rsi_buy"]
+            and rsi >= buy_rsi
+            and breakout_buy
         ):
             signal = "BUY"
-
         elif (
-            h1_trend == "BEARISH"
+            h4_trend == "BEARISH"
+            and h1_trend == "BEARISH"
             and m15_trend == "BEARISH"
-            and rsi <= config["maximum_rsi_sell"]
+            and rsi <= sell_rsi
+            and breakout_sell
         ):
             signal = "SELL"
 
     return {
         "symbol": symbol,
         "price": price,
+        "h4_trend": h4_trend,
         "h1_trend": h1_trend,
         "m15_trend": m15_trend,
         "rsi": rsi,
@@ -277,8 +293,6 @@ def analyze_market(symbol, config, api_key):
         "signal": signal,
         "candles": m15[-60:]
     }
-
-
 def quote_to_usd(symbol, pnl, market_prices):
     if symbol.endswith("USD"):
         return pnl
@@ -354,46 +368,90 @@ def close_position(data, position, price, reason, market_prices):
     )
 
 
-def manage_positions(data, market_results):
-    prices = {
-        item["symbol"]: item["price"]
-        for item in market_results
-    }
+def manage_positions(data, market_results, config):
+    prices = {item["symbol"]: item["price"] for item in market_results}
+    atrs = {item["symbol"]: item.get("atr") for item in market_results}
 
     for position in data["positions"][:]:
         symbol = position["symbol"]
-
         if symbol not in prices:
             continue
 
         price = prices[symbol]
         direction = position["direction"]
+        entry = float(position["entry_price"])
+
+        # Backward-compatible initialization for positions opened by V2.1.
+        if "initial_risk_distance" not in position:
+            position["initial_risk_distance"] = abs(
+                entry - float(position["stop_loss"])
+            )
+        risk_distance = float(position["initial_risk_distance"])
+        if risk_distance <= 0:
+            continue
+
+        position.setdefault("break_even_activated", False)
+        position.setdefault("trailing_stop_active", False)
+        position.setdefault("max_favorable_price", entry)
 
         if direction == 1:
-            if price <= position["stop_loss"]:
-                close_position(
-                    data, position, position["stop_loss"],
-                    "STOP LOSS", prices
-                )
-            elif price >= position["take_profit"]:
-                close_position(
-                    data, position, position["take_profit"],
-                    "TAKE PROFIT", prices
-                )
-
+            position["max_favorable_price"] = max(
+                float(position["max_favorable_price"]), price
+            )
+            favorable_distance = position["max_favorable_price"] - entry
         else:
-            if price >= position["stop_loss"]:
-                close_position(
-                    data, position, position["stop_loss"],
-                    "STOP LOSS", prices
-                )
-            elif price <= position["take_profit"]:
-                close_position(
-                    data, position, position["take_profit"],
-                    "TAKE PROFIT", prices
-                )
+            position["max_favorable_price"] = min(
+                float(position["max_favorable_price"]), price
+            )
+            favorable_distance = entry - position["max_favorable_price"]
 
+        favorable_r = favorable_distance / risk_distance
 
+        # At +1R, move the stop to entry. Stops are never loosened.
+        if favorable_r >= float(config.get("break_even_trigger_r", 1.0)):
+            if direction == 1:
+                position["stop_loss"] = max(float(position["stop_loss"]), entry)
+            else:
+                position["stop_loss"] = min(float(position["stop_loss"]), entry)
+            if not position["break_even_activated"]:
+                position["break_even_activated"] = True
+                add_activity(data, symbol + " break-even protection activated.", "PROTECTION")
+
+        # At +1.5R, trail by 1 ATR, locking some profit as the trade advances.
+        if favorable_r >= float(config.get("trailing_start_r", 1.5)):
+            atr = atrs.get(symbol)
+            if atr is not None and float(atr) > 0:
+                trail_distance = float(atr) * float(
+                    config.get("trailing_atr_multiplier", 1.0)
+                )
+                if direction == 1:
+                    candidate = float(position["max_favorable_price"]) - trail_distance
+                    position["stop_loss"] = max(float(position["stop_loss"]), candidate)
+                else:
+                    candidate = float(position["max_favorable_price"]) + trail_distance
+                    position["stop_loss"] = min(float(position["stop_loss"]), candidate)
+
+                if not position["trailing_stop_active"]:
+                    position["trailing_stop_active"] = True
+                    add_activity(data, symbol + " trailing stop activated.", "PROTECTION")
+
+        position["current_price"] = price
+
+        stop = float(position["stop_loss"])
+        target = float(position["take_profit"])
+        stop_hit = price <= stop if direction == 1 else price >= stop
+        target_hit = price >= target if direction == 1 else price <= target
+
+        if stop_hit:
+            if position.get("trailing_stop_active"):
+                reason = "TRAILING STOP"
+            elif position.get("break_even_activated"):
+                reason = "BREAK-EVEN STOP"
+            else:
+                reason = "STOP LOSS"
+            close_position(data, position, stop, reason, prices)
+        elif target_hit:
+            close_position(data, position, target, "TAKE PROFIT", prices)
 def open_position(data, result, config):
     if config.get("paper_trading_only") is not True:
         raise RuntimeError("PAPER TRADING ONLY safety check failed")
@@ -457,6 +515,10 @@ def open_position(data, result, config):
         "quantity": quantity,
         "risk_amount_usd": round(risk_amount, 2),
         "stop_loss": stop_loss,
+        "initial_risk_distance": sl_distance,
+        "break_even_activated": False,
+        "trailing_stop_active": False,
+        "max_favorable_price": price,
         "take_profit": take_profit,
         "current_price": price,
         "floating_pnl": 0.0,
@@ -490,6 +552,7 @@ def update_market_data(data, results):
         data["markets"].append({
             "symbol": result["symbol"],
             "price": result["price"],
+            "h4_trend": result["h4_trend"],
             "h1_trend": result["h1_trend"],
             "m15_trend": result["m15_trend"],
             "rsi": result["rsi"],
@@ -612,7 +675,7 @@ def run_cycle():
         raise RuntimeError("TWELVE_DATA_API_KEY is missing")
 
     print("FOREX AI TREND BOT")
-    print("VERSION: 2.1")
+    print("VERSION: 3.0")
     print("MODE: PAPER TRADING ONLY")
     print("BALANCE:", data["balance"])
 
@@ -647,7 +710,7 @@ def run_cycle():
             )
 
     update_market_data(data, results)
-    manage_positions(data, results)
+    manage_positions(data, results, config)
 
     if daily_loss_limit_reached(data, config):
         print("DAILY LOSS PROTECTION ACTIVE")
