@@ -313,6 +313,47 @@ def keep_completed_candles(candles, interval_minutes, current_time=None):
     return completed
 
 
+def select_confirmed_signal(
+    h4_trend,
+    h1_trend,
+    m15_trend,
+    h4_structure,
+    h1_structure,
+    m15_structure,
+    rsi,
+    atr,
+    minimum_rsi_buy=52,
+    maximum_rsi_sell=48,
+    breakout_buy=False,
+    breakout_sell=False,
+):
+    """Return BUY/SELL only when all timeframe and structure filters agree."""
+    if rsi is None or atr is None or float(atr) <= 0:
+        return "HOLD"
+
+    structures = (h4_structure, h1_structure, m15_structure)
+    if any(not isinstance(item, dict) for item in structures):
+        return "HOLD"
+
+    if (
+        h4_trend == h1_trend == m15_trend == "BULLISH"
+        and all(item.get("bias") == "BULLISH" for item in structures)
+        and float(rsi) >= float(minimum_rsi_buy)
+        and breakout_buy is True
+    ):
+        return "BUY"
+
+    if (
+        h4_trend == h1_trend == m15_trend == "BEARISH"
+        and all(item.get("bias") == "BEARISH" for item in structures)
+        and float(rsi) <= float(maximum_rsi_sell)
+        and breakout_sell is True
+    ):
+        return "SELL"
+
+    return "HOLD"
+
+
 def analyze_market(symbol, config, api_key):
     # Three-timeframe confirmation: H4 establishes the macro bias,
     # H1 confirms direction, and M15 provides the entry setup.
@@ -340,39 +381,32 @@ def analyze_market(symbol, config, api_key):
     atr = calculate_atr(m15, 14)
     price = closes[-1]
 
-    # Require a confirmed close outside the previous 10 completed M15 candles.
+    # Require a confirmed close outside the previous completed M15 candles.
     lookback = int(config.get("breakout_lookback", 10))
     prior = m15[-(lookback + 1):-1]
-    breakout_buy = len(prior) == lookback and price > max(c["high"] for c in prior)
-    breakout_sell = len(prior) == lookback and price < min(c["low"] for c in prior)
+    breakout_buy = (
+        len(prior) == lookback
+        and price > max(c["high"] for c in prior)
+    )
+    breakout_sell = (
+        len(prior) == lookback
+        and price < min(c["low"] for c in prior)
+    )
 
-    signal = "HOLD"
-    buy_rsi = float(config.get("minimum_rsi_buy", 52))
-    sell_rsi = float(config.get("maximum_rsi_sell", 48))
-
-    if rsi is not None and atr is not None and atr > 0:
-        if (
-            h4_trend == "BULLISH"
-            and h1_trend == "BULLISH"
-            and m15_trend == "BULLISH"
-            and h4_structure["bias"] == "BULLISH"
-            and h1_structure["bias"] == "BULLISH"
-            and m15_structure["bias"] == "BULLISH"
-            and rsi >= buy_rsi
-            and breakout_buy
-        ):
-            signal = "BUY"
-        elif (
-            h4_trend == "BEARISH"
-            and h1_trend == "BEARISH"
-            and m15_trend == "BEARISH"
-            and h4_structure["bias"] == "BEARISH"
-            and h1_structure["bias"] == "BEARISH"
-            and m15_structure["bias"] == "BEARISH"
-            and rsi <= sell_rsi
-            and breakout_sell
-        ):
-            signal = "SELL"
+    signal = select_confirmed_signal(
+        h4_trend=h4_trend,
+        h1_trend=h1_trend,
+        m15_trend=m15_trend,
+        h4_structure=h4_structure,
+        h1_structure=h1_structure,
+        m15_structure=m15_structure,
+        rsi=rsi,
+        atr=atr,
+        minimum_rsi_buy=float(config.get("minimum_rsi_buy", 52)),
+        maximum_rsi_sell=float(config.get("maximum_rsi_sell", 48)),
+        breakout_buy=breakout_buy,
+        breakout_sell=breakout_sell,
+    )
 
     return {
         "symbol": symbol,
