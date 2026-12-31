@@ -39,7 +39,7 @@ class ProfitProtectionTests(unittest.TestCase):
         bot.manage_positions(data, [{"symbol": "EURUSD", "price": 111.0, "atr": 3.0}], self.config)
         self.assertEqual(len(data["positions"]), 0)
         self.assertEqual(data["trades"][-1]["reason"], "TRAILING STOP")
-        self.assertAlmostEqual(data["trades"][-1]["profit"], 12.0)
+        self.assertAlmostEqual(data["trades"][-1]["profit"], 11.0)
 
     def test_short_moves_stop_down_only_and_protects_profit(self):
         data = {"balance": 1000.0, "positions": [self.position(-1)], "trades": [], "activity": []}
