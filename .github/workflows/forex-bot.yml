@@ -4,10 +4,14 @@ name: Forex AI Trend Bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/45 * * * *"
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: write
+
+concurrency:
+  group: forex-ai-paper-bot
+  cancel-in-progress: false
 
 jobs:
   run-bot:
@@ -24,6 +28,9 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
+
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
 
       - name: Run Forex bot
         env:
