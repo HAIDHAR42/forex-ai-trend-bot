@@ -239,11 +239,13 @@ class ProfitProtectionTests(unittest.TestCase):
             ("m15_trend", "BEARISH"),
             ("h4_structure", {"bias": "MIXED"}),
             ("h1_structure", {"bias": "BEARISH"}),
-            ("m15_structure", {"bias": "MIXED"}),
         ):
             changed = dict(args)
             changed[field] = value
             self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
+
+        mixed_m15 = dict(args, m15_structure={"bias": "MIXED"})
+        self.assertEqual(bot.select_confirmed_signal(**mixed_m15), "BUY")
 
     def test_confirmed_signal_requires_all_three_bearish_timeframes_and_structure(self):
         bearish = {"bias": "BEARISH"}
@@ -267,11 +269,13 @@ class ProfitProtectionTests(unittest.TestCase):
             ("m15_trend", "BULLISH"),
             ("h4_structure", {"bias": "MIXED"}),
             ("h1_structure", {"bias": "BULLISH"}),
-            ("m15_structure", {"bias": "MIXED"}),
         ):
             changed = dict(args)
             changed[field] = value
             self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
+
+        mixed_m15 = dict(args, m15_structure={"bias": "MIXED"})
+        self.assertEqual(bot.select_confirmed_signal(**mixed_m15), "SELL")
 
     def test_confirmed_signal_blocks_missing_breakout_rsi_or_atr(self):
         bullish = {"bias": "BULLISH"}
@@ -288,15 +292,23 @@ class ProfitProtectionTests(unittest.TestCase):
             "breakout_buy": True,
         }
         for field, value in (
-            ("breakout_buy", False),
             ("rsi", None),
             ("rsi", 49.0),
+            ("rsi", 69.0),
             ("atr", None),
             ("atr", 0.0),
         ):
             changed = dict(args)
             changed[field] = value
             self.assertEqual(bot.select_confirmed_signal(**changed), "HOLD")
+
+        no_breakout = dict(args, breakout_buy=False)
+        self.assertEqual(bot.select_confirmed_signal(**no_breakout), "BUY")
+
+        mixed_without_breakout = dict(
+            args, m15_structure={"bias": "MIXED"}, breakout_buy=False
+        )
+        self.assertEqual(bot.select_confirmed_signal(**mixed_without_breakout), "HOLD")
 
 
     def test_long_intrabar_stop_is_detected_even_when_close_recovers(self):
